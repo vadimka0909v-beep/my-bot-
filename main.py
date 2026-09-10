@@ -14,9 +14,9 @@ from aiohttp import web
 # =========================================================
 # НАСТРОЙКИ (Укажите ваши данные)
 # =========================================================
-TOKEN = "8957978373:AAEe7bObzP8MYusDeGNrWmdLNieRTiuLvYg"              # Токен от @BotFather
+TOKEN = "8957978373:AAE5JhaINvsOAfNYI0iNxSZd2Rh1ZwUmNG4"              # Токен от @BotFather
 MY_PHONE_NUMBER = "+380632873008"    # Ваш номер телефона
-MY_CHAT_ID = 8980459481         # Ваш личный Telegram ID (из @userinfobot)
+MY_CHAT_ID = 8980459481           # Ваш личный Telegram ID (из @userinfobot)
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
@@ -25,7 +25,6 @@ dp = Dispatcher()
 # КЛАВИАТУРЫ
 # =========================================================
 
-# Шаг 1: Начальный приветственный выбор
 start_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="🟢 Да"), KeyboardButton(text="🟢 Дааа 😏")]
@@ -34,7 +33,6 @@ start_keyboard = ReplyKeyboardMarkup(
     one_time_keyboard=True
 )
 
-# Шаг 1 (Возврат): Выбор при возврате в начало
 continue_dialog_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="🟢 Да, продолжить"), KeyboardButton(text="❌ Завершить")]
@@ -43,7 +41,6 @@ continue_dialog_keyboard = ReplyKeyboardMarkup(
     one_time_keyboard=True
 )
 
-# Шаг 2: Проверка (Инлайн-кнопки)
 continue_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [
@@ -53,7 +50,6 @@ continue_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# Шаг 3: Главное меню тем
 topics_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="🤖 Создание бота под заказ")],
@@ -65,7 +61,6 @@ topics_keyboard = ReplyKeyboardMarkup(
     resize_keyboard=True
 )
 
-# Шаг 4: Возврат из темы в Главное меню
 back_to_menu_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="⬅️ Назад в меню")]
@@ -74,7 +69,7 @@ back_to_menu_keyboard = ReplyKeyboardMarkup(
 )
 
 # =========================================================
-# ЛОГИКА ОБРАБОТКИ СООБЩЕНИЙ (УНИВЕРСАЛЬНАЯ ДЛЯ BUSINESS И ЛС)
+# ЛОГИКА ОБРАБОТКИ
 # =========================================================
 
 async def start_cmd(message: types.Message):
@@ -160,10 +155,10 @@ async def default_fallback(message: types.Message):
     )
 
 # =========================================================
-# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ (Поддержка всех типов сообщений)
+# УНИВЕРСАЛЬНАЯ РЕГИСТРАЦИЯ ХЭНДЛЕРОВ
 # =========================================================
 
-# Обычные сообщения + Сообщения Telegram Business
+# Для обычных сообщений в боте
 dp.message.register(start_cmd, CommandStart())
 dp.message.register(back_to_start, F.text == "⬅️ Назад")
 dp.message.register(process_end_chat, F.text == "❌ Завершить")
@@ -177,18 +172,17 @@ dp.message.register(process_direct_chat, F.text == "💬 Переписка на
 dp.message.register(process_manager, F.text == "📞 Связь с менеджером")
 dp.message.register(default_fallback)
 
-# Подключение обработки бизнес-сообщений напрямую, если поддерживается
-if hasattr(dp, 'business_message'):
-    dp.business_message.register(start_cmd, CommandStart())
-    dp.business_message.register(back_to_start, F.text == "⬅️ Назад")
-    dp.business_message.register(process_end_chat, F.text == "❌ Завершить")
-    dp.business_message.register(process_yes, F.text.in_(["🟢 Да", "🟢 Дааа 😏", "🟢 Да, продолжить"]))
-    dp.business_message.register(process_continue, F.text == "⬅️ Назад в меню")
-    dp.business_message.register(process_bot, F.text == "🤖 Создание бота под заказ")
-    dp.business_message.register(process_fx, F.text == "📊 Сервер FX Funded")
-    dp.business_message.register(process_direct_chat, F.text == "💬 Переписка напрямую со мной")
-    dp.business_message.register(process_manager, F.text == "📞 Связь с менеджером")
-    dp.business_message.register(default_fallback)
+# Специально для личных сообщений в Telegram Business
+dp.business_message.register(start_cmd, CommandStart())
+dp.business_message.register(back_to_start, F.text == "⬅️ Назад")
+dp.business_message.register(process_end_chat, F.text == "❌ Завершить")
+dp.business_message.register(process_yes, F.text.in_(["🟢 Да", "🟢 Дааа 😏", "🟢 Да, продолжить"]))
+dp.business_message.register(process_continue, F.text == "⬅️ Назад в меню")
+dp.business_message.register(process_bot, F.text == "🤖 Создание бота под заказ")
+dp.business_message.register(process_fx, F.text == "📊 Сервер FX Funded")
+dp.business_message.register(process_direct_chat, F.text == "💬 Переписка напрямую со мной")
+dp.business_message.register(process_manager, F.text == "📞 Связь с менеджером")
+dp.business_message.register(default_fallback)
 
 # =========================================================
 # ВЕБ-СЕРВЕР ДЛЯ RENDER
