@@ -12,11 +12,11 @@ from aiogram.types import (
 from aiohttp import web
 
 # =========================================================
-# НАСТРОЙКИ
+# НАСТРОЙКИ (Укажите ваши данные здесь)
 # =========================================================
-TOKEN = "8957978373:AAF4SGq2ULJqTLc2htlgOFg4Wwo91lSS_SY"              # Токен от @BotFather
+TOKEN = "8957978373:AAECR6ReHPCYkuPg7iWprRAxLpvXHC0Z4Kw"              # Токен от @BotFather
 MY_PHONE_NUMBER = "+380632873008"    # Ваш номер телефона
-MY_CHAT_ID = 8980459481             # Ваш личный Telegram ID (для уведомлений)
+MY_CHAT_ID = 8980459481          # Ваш личный Telegram ID (из @userinfobot)
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
@@ -65,14 +65,12 @@ back_keyboard = ReplyKeyboardMarkup(
 )
 
 # =========================================================
-# ЛОГИКА ОБРАБОТКИ СООБЩЕНИЙ (Личные + Бизнес-чат)
+# ЛОГИКА ОБРАБОТКИ СООБЩЕНИЙ
 # =========================================================
 
 # Старт или Назад к Шагу 1
 @dp.message(CommandStart())
 @dp.message(F.text == "⬅️ Назад")
-@dp.business_message(CommandStart())
-@dp.business_message(F.text == "⬅️ Назад")
 async def start_cmd(message: types.Message):
     await message.answer(
         "Здравствуйте! 👋 Вы хотите со мной поговорить?",
@@ -81,7 +79,6 @@ async def start_cmd(message: types.Message):
 
 # Анимация загрузки при клике "Да" / "Дааа"
 @dp.message(F.text.in_(["🟢 Да", "🟢 Дааа 😏"]))
-@dp.business_message(F.text.in_(["🟢 Да", "🟢 Дааа 😏"]))
 async def process_yes(message: types.Message):
     loading_msg = await message.answer(
         "🔄 Авторизация сессии...",
@@ -107,10 +104,9 @@ async def process_end_chat(callback: types.CallbackQuery):
     )
     await callback.answer()
 
-# Кнопка Продолжить
+# Кнопка Продолжить / Назад в меню
 @dp.callback_query(F.data == "continue_flow")
 @dp.message(F.text == "⬅️ Назад в меню")
-@dp.business_message(F.text == "⬅️ Назад в меню")
 async def process_continue(event: types.Message | types.CallbackQuery):
     text_content = "Отлично, я так и думал! 😎 Что именно вас интересует?"
     
@@ -123,7 +119,6 @@ async def process_continue(event: types.Message | types.CallbackQuery):
 
 # Тема 1: Бот под заказ
 @dp.message(F.text == "🤖 Создание бота под заказ")
-@dp.business_message(F.text == "🤖 Создание бота под заказ")
 async def process_bot(message: types.Message):
     await message.answer(
         "Супер! 🎯 Напишите ниже максимально детально ваш вопрос по разработке бота, "
@@ -133,7 +128,6 @@ async def process_bot(message: types.Message):
 
 # Тема 2: FX Funded
 @dp.message(F.text == "📊 Сервер FX Funded")
-@dp.business_message(F.text == "📊 Сервер FX Funded")
 async def process_fx(message: types.Message):
     await message.answer(
         "Отлично! 🎯 Напишите ваш вопрос по поводу сервера FX Funded, "
@@ -141,13 +135,11 @@ async def process_fx(message: types.Message):
         reply_markup=back_keyboard
     )
 
-# Новая Кнопка: Переписка напрямую (Вызов вас в чат)
+# Тема 3: Переписка напрямую (Уведомление вам)
 @dp.message(F.text == "💬 Переписка напрямую со мной")
-@dp.business_message(F.text == "💬 Переписка напрямую со мной")
 async def process_direct_chat(message: types.Message):
     user_info = f"@{message.from_user.username}" if message.from_user.username else f"ID {message.from_user.id}"
     
-    # Отправка уведомления вам
     try:
         await bot.send_message(
             MY_CHAT_ID, 
@@ -156,7 +148,6 @@ async def process_direct_chat(message: types.Message):
     except Exception:
         pass
 
-    # Ответ пользователю
     await message.answer(
         "Отлично! Я передал сигнал. Подключаюсь к диалогу и отвечу вам прямо сюда в ближайшие минуты! ✍️",
         reply_markup=back_keyboard
@@ -164,7 +155,6 @@ async def process_direct_chat(message: types.Message):
 
 # Тема 4: Менеджер
 @dp.message(F.text == "📞 Связь с менеджером")
-@dp.business_message(F.text == "📞 Связь с менеджером")
 async def process_manager(message: types.Message):
     await message.answer(
         f"Номер менеджера: {MY_PHONE_NUMBER}\n"
@@ -174,7 +164,6 @@ async def process_manager(message: types.Message):
 
 # Перехват любых прочих сообщений
 @dp.message()
-@dp.business_message()
 async def default_fallback(message: types.Message):
     await message.answer(
         "Здравствуйте! 👋 Вы хотите со мной поговорить?",
