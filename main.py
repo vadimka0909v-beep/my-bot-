@@ -6,18 +6,20 @@ from aiogram.enums import ChatAction
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiohttp import web
 
-# Логирование для Render
 logging.basicConfig(level=logging.INFO)
 
 TOKEN = "8957978373:AAFLVegJcAi8Cuq3SqMmXk9Q4SOSJ8TgzsY"
 MY_PHONE_NUMBER = "+380632873008" 
-MY_CHAT_ID = 8980459481          
+MY_CHAT_ID = 8980459481  # ⚠️ ВСТАВЬТЕ СУДА ВАШ TELEGRAM ID
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
+# Множество для хранения ID чатов с прямой перепиской
+active_direct_chats = set()
+
 # =========================================================
-# ДИНАМИЧЕСКИЕ КЛАВИАТУРЫ Со СТАТУСАМИ
+# КЛАВИАТУРЫ
 # =========================================================
 
 start_inline_keyboard = InlineKeyboardMarkup(
@@ -55,44 +57,91 @@ back_inline_keyboard = InlineKeyboardMarkup(
 )
 
 # =========================================================
-# УНИВЕРСАЛЬНАЯ ИЗУЧЕННАЯ ОТПРАВКА С ЭФФЕКТОМ TYPING
+# УНИВЕРСАЛЬНАЯ ОТПРАВКА
 # =========================================================
 
-async def send_response(message: types.Message, text: str, reply_markup=None):
+async def send_response(message: types.Message, text: str, reply_markup=None, parse_mode=None):
     try:
-        # Включаем статус "печатает..." в чате
         if hasattr(message, 'business_connection_id') and message.business_connection_id:
             await bot.send_chat_action(
                 chat_id=message.chat.id, 
                 action=ChatAction.TYPING, 
                 business_connection_id=message.business_connection_id
             )
-            await asyncio.sleep(1) # Имитация реального набора текста (1 секунда)
+            await asyncio.sleep(1)
             
             await bot.send_message(
                 chat_id=message.chat.id,
                 text=text,
                 reply_markup=reply_markup,
+                parse_mode=parse_mode,
                 business_connection_id=message.business_connection_id
             )
         else:
             await bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
             await asyncio.sleep(1)
-            await message.answer(text, reply_markup=reply_markup)
+            await message.answer(text, reply_markup=reply_markup, parse_mode=parse_mode)
     except Exception as e:
-        logging.error(f"Ошибка отправки сообщения: {e}")
+        logging.error(f"Ошибка отправки: {e}")
 
 # =========================================================
-# ЛОГИКА ОБРАБОТКИ
+# ЛОГИКА УПРАВЛЕНИЯ ЧАТАМИ
 # =========================================================
 
 async def send_welcome(message: types.Message):
+    # 1. ЕСЛИ ПИШЕТЕ ВЫ (Владелец)
+    if message.from_user.id == MY_CHAT_ID:
+        
+        # КОМАНДА ВЫХОДА ИЗ ЧАТА (stop или /stop)
+        if message.text and message.text.strip().lower() in ["stop", "/stop"]:
+            active_direct_chats.discard(message.chat.id)
+            
+            # Удаляем команду stop из чата, чтобы клиент её не видел
+            try:
+                await message.delete()
+            except Exception:
+                pass
+
+            # Уведомление о выходе в особом моноширинном стиле (Code Block)
+            system_exit_text = "```\n🔴 [SYSTEM]: Vadim left the chat.\n```"
+            
+            await send_response(
+                message, 
+                system_exit_text, 
+                reply_markup=start_inline_keyboard,
+                parse_mode="MarkdownV2"
+            )
+            return
+
+        # ПЕРВОЕ СООБЩЕНИЕ ВЛАДЕЛЬЦА В ЧАТИКИ (Вход в диалог)
+        if message.chat.id not in active_direct_chats:
+            active_direct_chats.add(message.chat.id)
+            
+            # Уведомление о входе в особом моноширинном стиле (Code Block)
+            system_join_text = "```\n🟢 [SYSTEM]: Vadim joined the chat.\n```"
+            
+            await send_response(
+                message, 
+                system_join_text,
+                parse_mode="MarkdownV2"
+            )
+        return
+
+    # 2. ЕСЛИ ПИШЕТ КЛИЕНТ (И чат переведен в личный режим)
+    if message.chat.id in active_direct_chats:
+        return
+
+    # 3. ОБЫЧНАЯ РАБОТА БОТА
     logging.info(f"Входящий запрос от {message.from_user.id}: {message.text}")
     await send_response(
         message, 
         "Здравствуйте! 👋 Вы хотите со мной поговорить?", 
         reply_markup=start_inline_keyboard
     )
+
+# =========================================================
+# ОБРАБОТКА КНОПОК
+# =========================================================
 
 async def process_yes(callback: types.CallbackQuery):
     await callback.answer("🟢 Сессия активирована!")
@@ -104,6 +153,7 @@ async def process_yes(callback: types.CallbackQuery):
     )
 
 async def process_continue(callback: types.CallbackQuery):
+    active_direct_chats.discard(callback.message.chat.id)
     await callback.answer("⚡️ Загрузка направлений...")
     await callback.message.edit_text(
         "Отлично! 😎 Что именно вас интересует?",
@@ -151,11 +201,12 @@ async def process_manager(callback: types.CallbackQuery):
     )
 
 async def process_end_chat(callback: types.CallbackQuery):
+    active_direct_chats.discard(callback.message.chat.id)
     await callback.answer("👋 Чат закрыт")
     await callback.message.edit_text("Чат завершен. Если потребуется помощь — просто напишите! 👋")
 
 # =========================================================
-# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ
+# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ И ВЕБ-СЕРВЕР
 # =========================================================
 
 dp.message.register(send_welcome, F.text)
@@ -168,10 +219,6 @@ dp.callback_query.register(process_fx, F.data == "topic_fx")
 dp.callback_query.register(process_direct_chat, F.data == "topic_direct")
 dp.callback_query.register(process_manager, F.data == "topic_manager")
 dp.callback_query.register(process_end_chat, F.data == "end_chat")
-
-# =========================================================
-# ВЕБ-СЕРВЕР DEDICATED FOR RENDER
-# =========================================================
 
 async def handle(request):
     return web.Response(text="Bot is LIVE")
