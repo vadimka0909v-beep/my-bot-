@@ -6,18 +6,20 @@ from aiogram.enums import ChatAction
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiohttp import web
 
-# Логирование для Render
 logging.basicConfig(level=logging.INFO)
 
 TOKEN = "8957978373:AAFLVegJcAi8Cuq3SqMmXk9Q4SOSJ8TgzsY"
 MY_PHONE_NUMBER = "+380632873008" 
-MY_CHAT_ID = 8980459481  # ⚠️ ВСТАВЬТЕ СУДА ВАШ TELEGRAM ID
+MY_CHAT_ID = 8980459481 # ⚠️ УКАЖИТЕ ВАШ TELEGRAM ID
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
-# Множество для хранения ID активных личных чатов (где бот молчит)
+# Множество ID активных прямых диалогов
 active_direct_chats = set()
+
+# Словарь для хранения ID закреплённых сообщений (chat_id: message_id)
+pinned_system_messages = {}
 
 # =========================================================
 # КЛАВИАТУРЫ
@@ -58,7 +60,7 @@ back_inline_keyboard = InlineKeyboardMarkup(
 )
 
 # =========================================================
-# УНИВЕРСАЛЬНАЯ ОТПРАВКА С TYPING ЭФФЕКТОМ
+# УНИВЕРСАЛЬНАЯ ОТПРАВКА С ИМИТАЦИЕЙ НАБОРА
 # =========================================================
 
 async def send_response(message: types.Message, text: str, reply_markup=None, parse_mode=None):
@@ -71,7 +73,7 @@ async def send_response(message: types.Message, text: str, reply_markup=None, pa
             )
             await asyncio.sleep(1)
             
-            await bot.send_message(
+            return await bot.send_message(
                 chat_id=message.chat.id,
                 text=text,
                 reply_markup=reply_markup,
@@ -81,55 +83,94 @@ async def send_response(message: types.Message, text: str, reply_markup=None, pa
         else:
             await bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
             await asyncio.sleep(1)
-            await message.answer(text, reply_markup=reply_markup, parse_mode=parse_mode)
+            return await message.answer(text, reply_markup=reply_markup, parse_mode=parse_mode)
     except Exception as e:
-        logging.error(f"Ошибка отправки: {e}")
+        logging.error(f"Ошибка отправки сообщения: {e}")
+        return None
 
 # =========================================================
-# ЛОГИКА УПРАВЛЕНИЯ ЧАТАМИ И ТРИГГЕРЫ
+# ОБРАБОТКА СООБЩЕНИЙ ВЛАДЕЛЬЦА И КЛИЕНТА
 # =========================================================
 
-async def send_welcome(message: types.Message):
-    # 1. ЕСЛИ ПИШЕТЕ ВЫ (Владелец)
-    if message.from_user.id == MY_CHAT_ID:
+async def handle_owner_action(message: types.Message):
+    clean_text = message.text.strip().lower() if message.text else ""
+
+    # КОМАНДА ВЫХОДА (триггеры: *, stop, off, .off)
+    if clean_text in ["*", "stop", "off", ".off", "/stop"]:
+        active_direct_chats.discard(message.chat.id)
+
+        # 1. Открепляем предыдущую плашку из шапки чата
+        if message.chat.id in pinned_system_messages:
+            try:
+                msg_id = pinned_system_messages.pop(message.chat.id)
+                await bot.unpin_chat_message(
+                    chat_id=message.chat.id,
+                    message_id=msg_id,
+                    business_connection_id=getattr(message, 'business_connection_id', None)
+                )
+            except Exception as e:
+                logging.error(f"Не удалось открепить сообщение: {e}")
+
+        # 2. Отправляем уведомление о выходе
+        system_exit_text = (
+            "> 🔴 **[SYSTEM STATUS]**\n"
+            "> `MANAGER: Vadim left the chat`\n\n"
+            "Спасибо за разговор! 👋 Если появятся новые вопросы — воспользуйтесь меню ниже:"
+        )
         
-        # КОМАНДА ВЫХОДА ИЗ ЧАТА (отправка символа *)
-        if message.text and message.text.strip() == "*":
-            active_direct_chats.discard(message.chat.id)
-
-            # Системное уведомление о выходе + кнопка возврата в Главное меню
-            system_exit_text = (
-                "```\n🔴 [SYSTEM]: Vadim left the chat.\n```\n"
-                "Спасибо за разговор! 👋 Если появятся новые вопросы — воспользуйтесь меню ниже:"
-            )
-            
-            await send_response(
-                message, 
-                system_exit_text, 
-                reply_markup=back_inline_keyboard,
-                parse_mode="MarkdownV2"
-            )
-            return
-
-        # ПЕРВОЕ СООБЩЕНИЕ ВЛАДЕЛЬЦА В ЧАТ (Авто-вход в режим ручного общения)
-        if message.chat.id not in active_direct_chats:
-            active_direct_chats.add(message.chat.id)
-            
-            system_join_text = "```\n🟢 [SYSTEM]: Vadim joined the chat.\n```"
-            
-            await send_response(
-                message, 
-                system_join_text,
-                parse_mode="MarkdownV2"
-            )
+        await send_response(
+            message, 
+            system_exit_text, 
+            reply_markup=back_inline_keyboard,
+            parse_mode="Markdown"
+        )
         return
 
-    # 2. ЕСЛИ ПИШЕТ КЛИЕНТ (И чат находится в режиме ручного диалога с вами)
+    # ВХОД В ДИАЛОГ (отправка первого сообщения владельцем)
+    if message.chat.id not in active_direct_chats:
+        active_direct_chats.add(message.chat.id)
+        
+        system_join_text = (
+            "> 🟢 **[SYSTEM STATUS]**\n"
+            "> `MANAGER: Vadim is now connected`"
+        )
+        
+        sent_msg = await send_response(
+            message, 
+            system_join_text,
+            parse_mode="Markdown"
+        )
+
+        # Закрепляем плашку в шапке чата
+        if sent_msg:
+            try:
+                pinned_system_messages[message.chat.id] = sent_msg.message_id
+                await bot.pin_chat_message(
+                    chat_id=message.chat.id,
+                    message_id=sent_msg.message_id,
+                    disable_notification=True,
+                    business_connection_id=getattr(message, 'business_connection_id', None)
+                )
+            except Exception as e:
+                logging.error(f"Не удалось закрепить сообщение: {e}")
+
+async def send_welcome(message: types.Message):
+    is_business = hasattr(message, 'business_connection_id') and message.business_connection_id
+    is_owner = (message.from_user.id == MY_CHAT_ID)
+
+    if is_business:
+        if is_owner or getattr(message, 'is_outgoing', False):
+            await handle_owner_action(message)
+            return
+    elif is_owner:
+        await handle_owner_action(message)
+        return
+
+    # ЕСЛИ ПИШЕТ КЛИЕНТ:
     if message.chat.id in active_direct_chats:
         return
 
-    # 3. ОБЫЧНАЯ РАБОТА БОТА (Автоответчик для новых/свободных чатов)
-    logging.info(f"Входящий запрос от {message.from_user.id}: {message.text}")
+    logging.info(f"Входящий запрос от клиента {message.from_user.id}: {message.text}")
     await send_response(
         message, 
         "Здравствуйте! 👋 Вы хотите со мной поговорить?", 
@@ -203,7 +244,7 @@ async def process_end_chat(callback: types.CallbackQuery):
     await callback.message.edit_text("Чат завершен. Если потребуется помощь — просто напишите! 👋")
 
 # =========================================================
-# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ И ВЕБ-СЕРВЕР DEDICATED FOR RENDER
+# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ И ВЕБ-СЕРВЕР
 # =========================================================
 
 dp.message.register(send_welcome, F.text)
