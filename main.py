@@ -14,7 +14,7 @@ logging.basicConfig(level=logging.INFO)
 TOKEN = "8957978373:AAFLVegJcAi8Cuq3SqMmXk9Q4SOSJ8TgzsY"
 MY_PHONE_NUMBER = "+380632873008" 
 MY_CHAT_ID = 8980459481  # ⚠️ УКАЖИТЕ ВАШ TELEGRAM ID
-DISCORD_LINK = "https://discord.gg/your_link_here"  # ⚠️ ВСТАВЬТЕ ВАШУ ССЫЛКУ НА DISCORD
+DISCORD_LINK = "https://discord.gg/your_link_here" # Замените, когда будет готова
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
@@ -22,7 +22,6 @@ dp = Dispatcher(storage=MemoryStorage())
 active_direct_chats = set()
 pinned_system_messages = {}
 
-# Определение состояний FSM
 class AuthState(StatesGroup):
     waiting_for_key = State()
 
@@ -95,7 +94,7 @@ back_inline_keyboard = InlineKeyboardMarkup(
 )
 
 # =========================================================
-# БЕЗОПАСНАЯ ОТПРАВКА
+# БЕЗОПАСНАЯ ОТПРАВКА И РЕДАКТИРОВАНИЕ
 # =========================================================
 
 async def safe_send(message: types.Message, text: str, reply_markup=None, parse_mode=None):
@@ -123,79 +122,55 @@ async def safe_send(message: types.Message, text: str, reply_markup=None, parse_
         logging.error(f"Ошибка в safe_send: {e}")
         return None
 
-# =========================================================
-# ОБРАБОТКА ДЕЙСТВИЙ ВЛАДЕЛЬЦА И ВХОДЯЩИХ
-# =========================================================
-
-async def handle_owner_action(message: types.Message):
+async def safe_edit_text(cb: types.CallbackQuery, text: str, reply_markup=None, parse_mode=None):
+    """Адаптивное редактирование текста для всех типов чатов (Business и Regular)"""
     try:
-        clean_text = message.text.strip().lower() if message.text else ""
+        chat_id = None
+        message_id = None
+        biz_id = None
 
-        if clean_text in ["*", "stop", "off", ".off", "/stop"]:
-            active_direct_chats.discard(message.chat.id)
+        if cb.message:
+            chat_id = cb.message.chat.id
+            message_id = cb.message.message_id
+            biz_id = getattr(cb.message, 'business_connection_id', None)
 
-            if message.chat.id in pinned_system_messages:
-                try:
-                    msg_id = pinned_system_messages.pop(message.chat.id)
-                    await bot.unpin_chat_message(
-                        chat_id=message.chat.id,
-                        message_id=msg_id,
-                        business_connection_id=getattr(message, 'business_connection_id', None)
-                    )
-                except Exception:
-                    pass
-
-            system_exit_text = (
-                "> 🔴 **[SYSTEM STATUS]**\n"
-                "> `MANAGER: Vadim left the chat`\n\n"
-                "Спасибо за разговор! 👋 Если появятся новые вопросы — воспользуйтесь меню ниже:"
+        if chat_id and message_id:
+            if biz_id:
+                await bot.edit_message_text(
+                    text=text,
+                    chat_id=chat_id,
+                    message_id=message_id,
+                    business_connection_id=biz_id,
+                    reply_markup=reply_markup,
+                    parse_mode=parse_mode
+                )
+            else:
+                await bot.edit_message_text(
+                    text=text,
+                    chat_id=chat_id,
+                    message_id=message_id,
+                    reply_markup=reply_markup,
+                    parse_mode=parse_mode
+                )
+        elif cb.inline_message_id:
+            await bot.edit_message_text(
+                text=text,
+                inline_message_id=cb.inline_message_id,
+                reply_markup=reply_markup,
+                parse_mode=parse_mode
             )
-            await safe_send(message, system_exit_text, reply_markup=back_inline_keyboard, parse_mode="Markdown")
-            return
-
-        if message.chat.id not in active_direct_chats:
-            active_direct_chats.add(message.chat.id)
-            
-            system_join_text = (
-                "> 🟢 **[SYSTEM STATUS]**\n"
-                "> `MANAGER: Vadim is now connected`"
-            )
-            sent_msg = await safe_send(message, system_join_text, parse_mode="Markdown")
-
-            if sent_msg:
-                try:
-                    pinned_system_messages[message.chat.id] = sent_msg.message_id
-                    await bot.pin_chat_message(
-                        chat_id=message.chat.id,
-                        message_id=sent_msg.message_id,
-                        disable_notification=True,
-                        business_connection_id=getattr(message, 'business_connection_id', None)
-                    )
-                except Exception:
-                    pass
     except Exception as e:
-        logging.error(f"Ошибка в handle_owner_action: {e}")
+        logging.error(f"Ошибка при безопасном редактировании текста: {e}")
+
+# =========================================================
+# ОБРАБОТКА СООБЩЕНИЙ В ЛС И BUSINESS
+# =========================================================
 
 async def send_welcome(message: types.Message, state: FSMContext):
     try:
-        # Проверяем, не находится ли пользователь в состоянии авторизации
         current_state = await state.get_state()
         if current_state == AuthState.waiting_for_key.state:
             await process_auth_input(message, state)
-            return
-
-        is_business = hasattr(message, 'business_connection_id') and message.business_connection_id
-        is_owner = (message.from_user and message.from_user.id == MY_CHAT_ID)
-
-        if is_business:
-            if is_owner or getattr(message, 'is_outgoing', False):
-                await handle_owner_action(message)
-                return
-        elif is_owner:
-            await handle_owner_action(message)
-            return
-
-        if message.chat.id in active_direct_chats:
             return
 
         await safe_send(
@@ -206,13 +181,61 @@ async def send_welcome(message: types.Message, state: FSMContext):
     except Exception as e:
         logging.error(f"Ошибка в send_welcome: {e}")
 
-# =========================================================
-# ОБРАБОТКА АВТОРИЗАЦИИ (ПРОВЕРКА ВВОДА)
-# =========================================================
+async def handle_business_message(message: types.Message, state: FSMContext):
+    try:
+        clean_text = message.text.strip().lower() if message.text else ""
+        is_owner = (message.from_user and message.from_user.id == MY_CHAT_ID) or getattr(message, 'is_outgoing', False)
+
+        if is_owner:
+            if clean_text in ["*", "stop", "off", ".off", "/stop"]:
+                active_direct_chats.discard(message.chat.id)
+
+                if message.chat.id in pinned_system_messages:
+                    try:
+                        msg_id = pinned_system_messages.pop(message.chat.id)
+                        await bot.unpin_chat_message(
+                            chat_id=message.chat.id,
+                            message_id=msg_id,
+                            business_connection_id=getattr(message, 'business_connection_id', None)
+                        )
+                    except Exception:
+                        pass
+
+                system_exit_text = (
+                    "> 🔴 **[SYSTEM STATUS]**\n"
+                    "> `MANAGER: Vadim left the chat`\n\n"
+                    "Спасибо за разговор! 👋 Если появятся новые вопросы — воспользуйтесь меню ниже:"
+                )
+                await safe_send(message, system_exit_text, reply_markup=back_inline_keyboard, parse_mode="Markdown")
+                return
+
+            if message.chat.id not in active_direct_chats:
+                active_direct_chats.add(message.chat.id)
+                
+                system_join_text = (
+                    "> 🟢 **[SYSTEM STATUS]**\n"
+                    "> `MANAGER: Vadim is now connected`"
+                )
+                sent_msg = await safe_send(message, system_join_text, parse_mode="Markdown")
+
+                if sent_msg:
+                    try:
+                        pinned_system_messages[message.chat.id] = sent_msg.message_id
+                        await bot.pin_chat_message(
+                            chat_id=message.chat.id,
+                            message_id=sent_msg.message_id,
+                            disable_notification=True,
+                            business_connection_id=getattr(message, 'business_connection_id', None)
+                        )
+                    except Exception:
+                        pass
+                return
+    except Exception as e:
+        logging.error(f"Ошибка в handle_business_message: {e}")
 
 async def process_auth_input(message: types.Message, state: FSMContext):
     user_input = message.text.strip() if message.text else ""
-    await state.clear()  # Сбрасываем состояние после ввода
+    await state.clear()
 
     if user_input.lower() == "qwerty17":
         await safe_send(
@@ -239,37 +262,37 @@ async def process_auth_input(message: types.Message, state: FSMContext):
 
 async def safe_callback_handle(callback: types.CallbackQuery, handler_func, state: FSMContext):
     try:
+        await callback.answer()
+    except Exception:
+        pass
+    
+    try:
         await handler_func(callback, state)
     except Exception as e:
-        logging.error(f"Ошибка Callback: {e}")
-        try:
-            await callback.answer()
-        except Exception:
-            pass
+        logging.error(f"Ошибка Callback Handler: {e}")
 
 async def process_yes(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
-    await cb.answer("🟢 Сессия активирована!")
-    await cb.message.edit_text(
+    await safe_edit_text(
+        cb,
         "🔄 Авторизация сессии...\n🟢 Идентификация успешно завершена!\n\nДоступ к системе открыт. Выберите действие:",
         reply_markup=continue_inline_keyboard
     )
 
 async def process_continue(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
-    active_direct_chats.discard(cb.message.chat.id)
-    await cb.answer("⚡️ Загрузка...")
-    await cb.message.edit_text("Отлично! 😎 Что именно вас интересует?", reply_markup=topics_inline_keyboard)
+    if cb.message:
+        active_direct_chats.discard(cb.message.chat.id)
+    await safe_edit_text(cb, "Отлично! 😎 Что именно вас интересует?", reply_markup=topics_inline_keyboard)
 
 async def process_bot(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
-    await cb.answer("🤖 Разработка ботов")
-    await cb.message.edit_text("Супер! 🎯 Напишите ваш вопрос по разработке бота ниже:", reply_markup=back_inline_keyboard)
+    await safe_edit_text(cb, "Супер! 🎯 Напишите ваш вопрос по разработке бота ниже:", reply_markup=back_inline_keyboard)
 
 async def process_fx(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
-    await cb.answer("📊 Сервер FX")
-    await cb.message.edit_text(
+    await safe_edit_text(
+        cb,
         "📊 Закрытая инфраструктура FX Funded.\n"
         "Выберите необходимое действие:",
         reply_markup=fx_menu_keyboard
@@ -285,8 +308,8 @@ async def process_fx_request(cb: types.CallbackQuery, state: FSMContext):
         )
     except Exception:
         pass
-    await cb.answer("✅ Заявка подана!")
-    await cb.message.edit_text(
+    await safe_edit_text(
+        cb,
         "✅ Заявка успешно подана!\n"
         "Ожидайте, менеджер свяжется с вами в ближайшее время для выдачи доступа.",
         reply_markup=back_inline_keyboard
@@ -294,10 +317,10 @@ async def process_fx_request(cb: types.CallbackQuery, state: FSMContext):
 
 async def process_fx_direct_login(cb: types.CallbackQuery, state: FSMContext):
     await state.set_state(AuthState.waiting_for_key)
-    await cb.answer("🔒 Авторизация")
-    await cb.message.edit_text(
+    await safe_edit_text(
+        cb,
         "🔒 **АВТОРИЗАЦИЯ ДОСТУПА**\n"
-        "Введите ваш персональный ID или ответ на контрольный вопрос below:\n\n"
+        "Введите ваш персональный ID или ответ на контрольный вопрос ниже:\n\n"
         "> ❓ 2+2?",
         reply_markup=fx_auth_keyboard,
         parse_mode="Markdown"
@@ -310,26 +333,24 @@ async def process_direct_chat(cb: types.CallbackQuery, state: FSMContext):
         await bot.send_message(MY_CHAT_ID, f"🚨 **ВЫЗОВ В ЧАТ!**\nПользователь {user_info} хочет пообщаться напрямую!")
     except Exception:
         pass
-    await cb.answer("🚨 Сигнал отправлен!")
-    await cb.message.edit_text("Отлично! Я передал сигнал. Подключаюсь к диалогу! ✍️", reply_markup=back_inline_keyboard)
+    await safe_edit_text(cb, "Отлично! Я передал сигнал. Подключаюсь к диалогу! ✍️", reply_markup=back_inline_keyboard)
 
 async def process_manager(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
-    await cb.answer("📞 Контакты")
-    await cb.message.edit_text(f"Номер менеджера: {MY_PHONE_NUMBER}\nЖдём звонка! 📞", reply_markup=back_inline_keyboard)
+    await safe_edit_text(cb, f"Номер менеджера: {MY_PHONE_NUMBER}\nЖдём звонка! 📞", reply_markup=back_inline_keyboard)
 
 async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
-    active_direct_chats.discard(cb.message.chat.id)
-    await cb.answer("👋 Чат закрыт")
-    await cb.message.edit_text("Чат завершен. Если потребуется помощь — просто напишите! 👋")
+    if cb.message:
+        active_direct_chats.discard(cb.message.chat.id)
+    await safe_edit_text(cb, "Чат завершен. Если потребуется помощь — просто напишите! 👋")
 
 # =========================================================
 # РЕГИСТРАЦИЯ ХЭНДЛЕРОВ
 # =========================================================
 
 dp.message.register(send_welcome, F.text)
-dp.business_message.register(send_welcome, F.text)
+dp.business_message.register(handle_business_message, F.text)
 
 dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_yes, s), F.data == "yes_start")
 dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_continue, s), F.data == "continue_flow")
@@ -361,7 +382,7 @@ async def start_bot_polling():
             logging.info("Успешный запуск Polling...")
             await dp.start_polling(
                 bot, 
-                allowed_updates=["message", "business_message", "callback_query"],
+                allowed_updates=["message", "business_message", "callback_query", "business_connection"],
                 handle_signals=False
             )
         except Exception as e:
