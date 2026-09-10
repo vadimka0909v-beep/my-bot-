@@ -1,31 +1,25 @@
 import os
 import asyncio
+import logging
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import CommandStart
-from aiogram.types import (
-    InlineKeyboardMarkup, 
-    InlineKeyboardButton,
-    ReplyKeyboardMarkup,
-    KeyboardButton,
-    ReplyKeyboardRemove
-)
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiohttp import web
 
-# =========================================================
-# НАСТРОЙКИ
-# =========================================================
+# Настройка подробного логирования
+logging.basicConfig(level=logging.INFO)
+
 TOKEN = "8957978373:AAFLVegJcAi8Cuq3SqMmXk9Q4SOSJ8TgzsY"              # Токен от @BotFather
 MY_PHONE_NUMBER = "+380632873008"    # Ваш номер телефона
-MY_CHAT_ID = 8980459481          # Ваш личный Telegram ID
+MY_CHAT_ID = 8980459481         # Ваш личный Telegram ID
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
 # =========================================================
-# КЛАВИАТУРЫ (Inline для Business-чатов)
+# КЛАВИАТУРЫ
 # =========================================================
 
-# Шаг 1: Inline-кнопки прямо под приветствием
 start_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [
@@ -35,7 +29,6 @@ start_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# Шаг 2: Авторизация
 continue_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [
@@ -45,7 +38,6 @@ continue_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# Шаг 3: Главное меню тем (Inline)
 topics_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="🤖 Создание бота под заказ", callback_data="topic_bot")],
@@ -56,7 +48,6 @@ topics_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# Назад в меню
 back_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="⬅️ Назад в меню", callback_data="continue_flow")]
@@ -64,12 +55,32 @@ back_inline_keyboard = InlineKeyboardMarkup(
 )
 
 # =========================================================
+# УНИВЕРСАЛЬНАЯ ОТПРАВКА
+# =========================================================
+
+async def send_response(message: types.Message, text: str, reply_markup=None):
+    try:
+        if hasattr(message, 'business_connection_id') and message.business_connection_id:
+            await bot.send_message(
+                chat_id=message.chat.id,
+                text=text,
+                reply_markup=reply_markup,
+                business_connection_id=message.business_connection_id
+            )
+        else:
+            await message.answer(text, reply_markup=reply_markup)
+    except Exception as e:
+        logging.error(f"Ошибка отправки сообщения: {e}")
+
+# =========================================================
 # ЛОГИКА ОБРАБОТКИ
 # =========================================================
 
-async def send_welcome(event: types.Message):
-    await event.answer(
-        "Здравствуйте! 👋 Вы хотите со мной поговорить?",
+async def send_welcome(message: types.Message):
+    logging.info(f"Получено сообщение от {message.from_user.id}: {message.text}")
+    await send_response(
+        message, 
+        "Здравствуйте! 👋 Вы хотите со мной поговорить?", 
         reply_markup=start_inline_keyboard
     )
 
@@ -113,8 +124,8 @@ async def process_direct_chat(callback: types.CallbackQuery):
             MY_CHAT_ID, 
             f"🚨 **ВЫЗОВ В ЧАТ!**\nПользователь {user_info} хочет пообщаться напрямую!"
         )
-    except Exception:
-        pass
+    except Exception as e:
+        logging.error(f"Ошибка уведомления админа: {e}")
 
     await callback.message.edit_text(
         "Отлично! Я передал сигнал. Подключаюсь к диалогу и отвечу вам прямо сюда в ближайшие минуты! ✍️",
@@ -137,11 +148,9 @@ async def process_end_chat(callback: types.CallbackQuery):
 # РЕГИСТРАЦИЯ ХЭНДЛЕРОВ
 # =========================================================
 
-# Сообщения (И обычные, и Telegram Business)
 dp.message.register(send_welcome)
 dp.business_message.register(send_welcome)
 
-# Колбэки кнопок
 dp.callback_query.register(process_yes, F.data == "yes_start")
 dp.callback_query.register(process_continue, F.data == "continue_flow")
 dp.callback_query.register(process_bot, F.data == "topic_bot")
@@ -151,7 +160,7 @@ dp.callback_query.register(process_manager, F.data == "topic_manager")
 dp.callback_query.register(process_end_chat, F.data == "end_chat")
 
 # =========================================================
-# ВЕБ-СЕРВЕР ДЛЯ RENDER
+# ВЕБ-СЕРВЕР DEDICATED FOR RENDER
 # =========================================================
 async def handle(request):
     return web.Response(text="Bot is LIVE")
@@ -166,6 +175,8 @@ async def main():
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
 
+    # Сбрасываем старые накопившиеся вебхуки перед запуском
+    await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
