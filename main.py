@@ -14,7 +14,7 @@ from aiohttp import web
 # =========================================================
 # НАСТРОЙКИ (Укажите ваши данные здесь)
 # =========================================================
-TOKEN = "8957978373:AAHtwGWuDuFAhaCpS5QvSXACdQVzeTNZVy0"            # Вставьте токен от @BotFather
+TOKEN = "8957978373:AAEyD8MtBkYeEZoLdXMdrpZVi992ZCFgsrI"            # Вставьте токен от @BotFather
 MY_PHONE_NUMBER = "+380632873008"  # Вставьте ваш номер телефона
 
 bot = Bot(token=TOKEN)
@@ -65,20 +65,12 @@ async def start_cmd(message: types.Message):
         reply_markup=yes_keyboard
     )
 
-# Обработка нажатия «Да» или «Дааа»
+# Обработка нажатия «Да» или «Дааа» (с мгновенной выдачей инлайн-кнопок)
 @dp.message(F.text.in_(["🟢 Да", "🟢 Дааа 😏"]))
 async def process_yes(message: types.Message):
-    # Удаляем предыдущую клавиатуру и показываем загрузку
-    loading_msg = await message.answer(
-        "⚙️ Аккаунт использует открытые доступы... Загрузка данных... ⏳",
-        reply_markup=ReplyKeyboardRemove()
-    )
-    
-    # Пауза 1.5 секунды для имитации системной проверки
-    await asyncio.sleep(1.5)
-    
-    # Редактируем сообщение на результат с инлайн-кнопками по центру
-    await loading_msg.edit_text(
+    # Убираем старую клавиатуру и сразу отправляем блок проверки с кнопками
+    await message.answer(
+        "⚙️ Аккаунт использует открытые доступы...\n"
         "❇️ Проверка завершена успешно! Желаете продолжить?",
         reply_markup=continue_inline_keyboard
     )
