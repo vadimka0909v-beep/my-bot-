@@ -3,7 +3,7 @@ import logging
 from aiogram import Bot, Dispatcher, F, types
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-API_TOKEN = '8957978373:AAFMHrwSoSsK8nCssHNLHJobUZKpakGV3gc'
+API_TOKEN = '8957978373:AAF8NmbH01hjD9xcryMVFAUfuCIAtR-XmAQ'
 
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=API_TOKEN)
