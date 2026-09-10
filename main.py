@@ -36,7 +36,7 @@ def get_main_keyboard():
   return InlineKeyboardMarkup(inline_keyboard=kb)
 
 
-@dp.business_message()
+@dp.message() 
 async def handle_business_message(message: types.Message):
   await message.answer(
       'Привет! На связи автоматический ассистент Вадима.\n\n'
