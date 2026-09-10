@@ -14,7 +14,7 @@ from aiohttp import web
 # =========================================================
 # НАСТРОЙКИ (Укажите ваши данные)
 # =========================================================
-TOKEN = "8957978373:AAE5JhaINvsOAfNYI0iNxSZd2Rh1ZwUmNG4"              # Токен от @BotFather
+TOKEN = "8957978373:AAG6tfUQu0kdDGDRmxnE7UYu4bWGTnFctCM"              # Токен от @BotFather
 MY_PHONE_NUMBER = "+380632873008"    # Ваш номер телефона
 MY_CHAT_ID = 8980459481           # Ваш личный Telegram ID (из @userinfobot)
 
@@ -155,10 +155,10 @@ async def default_fallback(message: types.Message):
     )
 
 # =========================================================
-# УНИВЕРСАЛЬНАЯ РЕГИСТРАЦИЯ ХЭНДЛЕРОВ
+# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ (Обычные + Бизнес)
 # =========================================================
 
-# Для обычных сообщений в боте
+# 1. Для обычного диалога с ботом
 dp.message.register(start_cmd, CommandStart())
 dp.message.register(back_to_start, F.text == "⬅️ Назад")
 dp.message.register(process_end_chat, F.text == "❌ Завершить")
@@ -172,7 +172,7 @@ dp.message.register(process_direct_chat, F.text == "💬 Переписка на
 dp.message.register(process_manager, F.text == "📞 Связь с менеджером")
 dp.message.register(default_fallback)
 
-# Специально для личных сообщений в Telegram Business
+# 2. Для сообщений из Telegram Business
 dp.business_message.register(start_cmd, CommandStart())
 dp.business_message.register(back_to_start, F.text == "⬅️ Назад")
 dp.business_message.register(process_end_chat, F.text == "❌ Завершить")
