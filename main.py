@@ -6,6 +6,7 @@ from aiogram.enums import ChatAction
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiohttp import web
 
+# Логирование для Render
 logging.basicConfig(level=logging.INFO)
 
 TOKEN = "8957978373:AAFLVegJcAi8Cuq3SqMmXk9Q4SOSJ8TgzsY"
@@ -15,7 +16,7 @@ MY_CHAT_ID = 8980459481  # ⚠️ ВСТАВЬТЕ СУДА ВАШ TELEGRAM ID
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
-# Множество для хранения ID чатов с прямой перепиской
+# Множество для хранения ID активных личных чатов (где бот молчит)
 active_direct_chats = set()
 
 # =========================================================
@@ -52,12 +53,12 @@ topics_inline_keyboard = InlineKeyboardMarkup(
 
 back_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
-        [InlineKeyboardButton(text="⬅️ Назад в главное меню", callback_data="continue_flow")]
+        [InlineKeyboardButton(text="⬅️ Главное меню", callback_data="continue_flow")]
     ]
 )
 
 # =========================================================
-# УНИВЕРСАЛЬНАЯ ОТПРАВКА
+# УНИВЕРСАЛЬНАЯ ОТПРАВКА С TYPING ЭФФЕКТОМ
 # =========================================================
 
 async def send_response(message: types.Message, text: str, reply_markup=None, parse_mode=None):
@@ -85,39 +86,35 @@ async def send_response(message: types.Message, text: str, reply_markup=None, pa
         logging.error(f"Ошибка отправки: {e}")
 
 # =========================================================
-# ЛОГИКА УПРАВЛЕНИЯ ЧАТАМИ
+# ЛОГИКА УПРАВЛЕНИЯ ЧАТАМИ И ТРИГГЕРЫ
 # =========================================================
 
 async def send_welcome(message: types.Message):
     # 1. ЕСЛИ ПИШЕТЕ ВЫ (Владелец)
     if message.from_user.id == MY_CHAT_ID:
         
-        # КОМАНДА ВЫХОДА ИЗ ЧАТА (stop или /stop)
-        if message.text and message.text.strip().lower() in ["stop", "/stop"]:
+        # КОМАНДА ВЫХОДА ИЗ ЧАТА (отправка символа *)
+        if message.text and message.text.strip() == "*":
             active_direct_chats.discard(message.chat.id)
-            
-            # Удаляем команду stop из чата, чтобы клиент её не видел
-            try:
-                await message.delete()
-            except Exception:
-                pass
 
-            # Уведомление о выходе в особом моноширинном стиле (Code Block)
-            system_exit_text = "```\n🔴 [SYSTEM]: Vadim left the chat.\n```"
+            # Системное уведомление о выходе + кнопка возврата в Главное меню
+            system_exit_text = (
+                "```\n🔴 [SYSTEM]: Vadim left the chat.\n```\n"
+                "Спасибо за разговор! 👋 Если появятся новые вопросы — воспользуйтесь меню ниже:"
+            )
             
             await send_response(
                 message, 
                 system_exit_text, 
-                reply_markup=start_inline_keyboard,
+                reply_markup=back_inline_keyboard,
                 parse_mode="MarkdownV2"
             )
             return
 
-        # ПЕРВОЕ СООБЩЕНИЕ ВЛАДЕЛЬЦА В ЧАТИКИ (Вход в диалог)
+        # ПЕРВОЕ СООБЩЕНИЕ ВЛАДЕЛЬЦА В ЧАТ (Авто-вход в режим ручного общения)
         if message.chat.id not in active_direct_chats:
             active_direct_chats.add(message.chat.id)
             
-            # Уведомление о входе в особом моноширинном стиле (Code Block)
             system_join_text = "```\n🟢 [SYSTEM]: Vadim joined the chat.\n```"
             
             await send_response(
@@ -127,11 +124,11 @@ async def send_welcome(message: types.Message):
             )
         return
 
-    # 2. ЕСЛИ ПИШЕТ КЛИЕНТ (И чат переведен в личный режим)
+    # 2. ЕСЛИ ПИШЕТ КЛИЕНТ (И чат находится в режиме ручного диалога с вами)
     if message.chat.id in active_direct_chats:
         return
 
-    # 3. ОБЫЧНАЯ РАБОТА БОТА
+    # 3. ОБЫЧНАЯ РАБОТА БОТА (Автоответчик для новых/свободных чатов)
     logging.info(f"Входящий запрос от {message.from_user.id}: {message.text}")
     await send_response(
         message, 
@@ -206,7 +203,7 @@ async def process_end_chat(callback: types.CallbackQuery):
     await callback.message.edit_text("Чат завершен. Если потребуется помощь — просто напишите! 👋")
 
 # =========================================================
-# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ И ВЕБ-СЕРВЕР
+# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ И ВЕБ-СЕРВЕР DEDICATED FOR RENDER
 # =========================================================
 
 dp.message.register(send_welcome, F.text)
