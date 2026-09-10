@@ -12,19 +12,20 @@ from aiogram.types import (
 from aiohttp import web
 
 # =========================================================
-# НАСТРОЙКИ (Укажите ваши данные здесь)
+# НАСТРОЙКИ
 # =========================================================
-TOKEN = "8957978373:AAEyD8MtBkYeEZoLdXMdrpZVi992ZCFgsrI"            # Вставьте токен от @BotFather
-MY_PHONE_NUMBER = "+380632873008"  # Вставьте ваш номер телефона
+TOKEN = "8957978373:AAF4SGq2ULJqTLc2htlgOFg4Wwo91lSS_SY"              # Токен от @BotFather
+MY_PHONE_NUMBER = "+380632873008"    # Ваш номер телефона
+MY_CHAT_ID = 8980459481             # Ваш личный Telegram ID (для уведомлений)
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
 # =========================================================
-# КЛАВИАТУРЫ (КНОПКИ)
+# КЛАВИАТУРЫ
 # =========================================================
 
-# 1. Шаг 1: Шуточные варианты «Да» (Reply-клавиатура)
+# Шаг 1: Приветствие
 yes_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="🟢 Да"), KeyboardButton(text="🟢 Дааа 😏")]
@@ -33,7 +34,7 @@ yes_keyboard = ReplyKeyboardMarkup(
     one_time_keyboard=True
 )
 
-# 2. Шаг 2: Инлайн-кнопки по центру (Продолжить / Завершить)
+# Шаг 2: Проверка (Инлайн)
 continue_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [
@@ -43,39 +44,61 @@ continue_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# 3. Шаг 3: Главное меню тем (Reply-клавиатура)
+# Шаг 3: Главное меню
 topics_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="🤖 Создание бота под заказ")],
-        [KeyboardButton(text="📊 Сервер FX Funded / Проп-трейдинг")],
-        [KeyboardButton(text="📞 Связь с менеджером")]
+        [KeyboardButton(text="📊 Сервер FX Funded")],
+        [KeyboardButton(text="💬 Переписка напрямую со мной")],
+        [KeyboardButton(text="📞 Связь с менеджером")],
+        [KeyboardButton(text="⬅️ Назад")]
+    ],
+    resize_keyboard=True
+)
+
+# Шаг 4: Возврат в меню
+back_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="⬅️ Назад в меню")]
     ],
     resize_keyboard=True
 )
 
 # =========================================================
-# ОБРАБОТЧИКИ СООБЩЕНИЙ И ЛОГИКА
+# ЛОГИКА ОБРАБОТКИ СООБЩЕНИЙ (Личные + Бизнес-чат)
 # =========================================================
 
-# Приветствие на любую команду /start или первое сообщение
+# Старт или Назад к Шагу 1
 @dp.message(CommandStart())
+@dp.message(F.text == "⬅️ Назад")
+@dp.business_message(CommandStart())
+@dp.business_message(F.text == "⬅️ Назад")
 async def start_cmd(message: types.Message):
     await message.answer(
         "Здравствуйте! 👋 Вы хотите со мной поговорить?",
         reply_markup=yes_keyboard
     )
 
-# Обработка нажатия «Да» или «Дааа» (с мгновенной выдачей инлайн-кнопок)
+# Анимация загрузки при клике "Да" / "Дааа"
 @dp.message(F.text.in_(["🟢 Да", "🟢 Дааа 😏"]))
+@dp.business_message(F.text.in_(["🟢 Да", "🟢 Дааа 😏"]))
 async def process_yes(message: types.Message):
-    # Убираем старую клавиатуру и сразу отправляем блок проверки с кнопками
-    await message.answer(
-        "⚙️ Аккаунт использует открытые доступы...\n"
-        "❇️ Проверка завершена успешно! Желаете продолжить?",
+    loading_msg = await message.answer(
+        "🔄 Авторизация сессии...",
+        reply_markup=ReplyKeyboardRemove()
+    )
+    await asyncio.sleep(1.0)
+    
+    await loading_msg.edit_text("⏳ Синхронизация профиля и проверка доступов...")
+    await asyncio.sleep(1.0)
+    
+    await loading_msg.edit_text(
+        "🟢 Идентификация успешно завершена\n\n"
+        "Доступ к системе открыт. Выберите действие для продолжения:",
         reply_markup=continue_inline_keyboard
     )
 
-# Нажатие на инлайн-кнопку «Завершить чат»
+# Кнопка Завершить чат
 @dp.callback_query(F.data == "end_chat")
 async def process_end_chat(callback: types.CallbackQuery):
     await callback.message.delete()
@@ -84,34 +107,74 @@ async def process_end_chat(callback: types.CallbackQuery):
     )
     await callback.answer()
 
-# Нажатие на инлайн-кнопку «Продолжить»
+# Кнопка Продолжить
 @dp.callback_query(F.data == "continue_flow")
-async def process_continue(callback: types.CallbackQuery):
-    await callback.message.delete()
-    await callback.message.answer(
-        "Отлично, я так и думал! 😎 Что именно вас интересует?",
-        reply_markup=topics_keyboard
-    )
-    await callback.answer()
+@dp.message(F.text == "⬅️ Назад в меню")
+@dp.business_message(F.text == "⬅️ Назад в меню")
+async def process_continue(event: types.Message | types.CallbackQuery):
+    text_content = "Отлично, я так и думал! 😎 Что именно вас интересует?"
+    
+    if isinstance(event, types.CallbackQuery):
+        await event.message.delete()
+        await event.message.answer(text_content, reply_markup=topics_keyboard)
+        await event.answer()
+    else:
+        await event.answer(text_content, reply_markup=topics_keyboard)
 
-# Обработка выбора тем «Создание бота» и «Сервер FX Funded»
-@dp.message(F.text.in_(["🤖 Создание бота под заказ", "📊 Сервер FX Funded / Проп-трейдинг"]))
-async def process_topics(message: types.Message):
+# Тема 1: Бот под заказ
+@dp.message(F.text == "🤖 Создание бота под заказ")
+@dp.business_message(F.text == "🤖 Создание бота под заказ")
+async def process_bot(message: types.Message):
     await message.answer(
-        "Супер! 🎯 Напишите ниже максимально детально ваш вопрос по этой теме, "
-        "и я обязательно отвечу вам в ближайшее время!"
+        "Супер! 🎯 Напишите ниже максимально детально ваш вопрос по разработке бота, "
+        "и я обязательно отвечу вам в ближайшее время!",
+        reply_markup=back_keyboard
     )
 
-# Обработка выбора темы «Связь с менеджером»
+# Тема 2: FX Funded
+@dp.message(F.text == "📊 Сервер FX Funded")
+@dp.business_message(F.text == "📊 Сервер FX Funded")
+async def process_fx(message: types.Message):
+    await message.answer(
+        "Отлично! 🎯 Напишите ваш вопрос по поводу сервера FX Funded, "
+        "и я отвечу вам в ближайшее время!",
+        reply_markup=back_keyboard
+    )
+
+# Новая Кнопка: Переписка напрямую (Вызов вас в чат)
+@dp.message(F.text == "💬 Переписка напрямую со мной")
+@dp.business_message(F.text == "💬 Переписка напрямую со мной")
+async def process_direct_chat(message: types.Message):
+    user_info = f"@{message.from_user.username}" if message.from_user.username else f"ID {message.from_user.id}"
+    
+    # Отправка уведомления вам
+    try:
+        await bot.send_message(
+            MY_CHAT_ID, 
+            f"🚨 **ВЫЗОВ В ЧАТ!**\nПользователь {user_info} хочет пообщаться напрямую!"
+        )
+    except Exception:
+        pass
+
+    # Ответ пользователю
+    await message.answer(
+        "Отлично! Я передал сигнал. Подключаюсь к диалогу и отвечу вам прямо сюда в ближайшие минуты! ✍️",
+        reply_markup=back_keyboard
+    )
+
+# Тема 4: Менеджер
 @dp.message(F.text == "📞 Связь с менеджером")
+@dp.business_message(F.text == "📞 Связь с менеджером")
 async def process_manager(message: types.Message):
     await message.answer(
         f"Номер менеджера: {MY_PHONE_NUMBER}\n"
-        "Ждём звонка! 📞"
+        "Ждём звонка! 📞",
+        reply_markup=back_keyboard
     )
 
-# Обработчик для любых других входящих текстов (перенаправление на старт)
+# Перехват любых прочих сообщений
 @dp.message()
+@dp.business_message()
 async def default_fallback(message: types.Message):
     await message.answer(
         "Здравствуйте! 👋 Вы хотите со мной поговорить?",
@@ -119,7 +182,7 @@ async def default_fallback(message: types.Message):
     )
 
 # =========================================================
-# ВЕБ-СЕРВЕР ДЛЯ ОБХОДА PORT TIMEOUT НА RENDER
+# ВЕБ-СЕРВЕР ДЛЯ RENDER
 # =========================================================
 async def handle(request):
     return web.Response(text="Bot is LIVE")
