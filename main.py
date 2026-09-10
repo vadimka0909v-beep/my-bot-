@@ -4,22 +4,27 @@ import logging
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.enums import ChatAction
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.fsm.storage.memory import MemoryStorage
 from aiohttp import web
 
 logging.basicConfig(level=logging.INFO)
 
 TOKEN = "8957978373:AAFLVegJcAi8Cuq3SqMmXk9Q4SOSJ8TgzsY"
 MY_PHONE_NUMBER = "+380632873008" 
-MY_CHAT_ID = 8980459481 # ⚠️ УКАЖИТЕ ВАШ TELEGRAM ID
+MY_CHAT_ID = 8980459481  # ⚠️ УКАЖИТЕ ВАШ TELEGRAM ID
+DISCORD_LINK = "https://discord.gg/your_link_here"  # ⚠️ ВСТАВЬТЕ ВАШУ ССЫЛКУ НА DISCORD
 
 bot = Bot(token=TOKEN)
-dp = Dispatcher()
+dp = Dispatcher(storage=MemoryStorage())
 
-# Множество ID активных прямых диалогов
 active_direct_chats = set()
-
-# Словарь для хранения ID закреплённых сообщений (chat_id: message_id)
 pinned_system_messages = {}
+
+# Определение состояний FSM
+class AuthState(StatesGroup):
+    waiting_for_key = State()
 
 # =========================================================
 # КЛАВИАТУРЫ
@@ -53,226 +58,321 @@ topics_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
+fx_menu_keyboard = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [InlineKeyboardButton(text="⚡️ Интересует доступ к серверу", callback_data="fx_request")],
+        [InlineKeyboardButton(text="🗝 Прямой вход", callback_data="fx_direct_login")],
+        [InlineKeyboardButton(text="🏠 Главное меню", callback_data="continue_flow")]
+    ]
+)
+
+fx_auth_keyboard = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [InlineKeyboardButton(text="⬅️ Назад", callback_data="topic_fx")],
+        [InlineKeyboardButton(text="🏠 Главное меню", callback_data="continue_flow")]
+    ]
+)
+
+fx_retry_keyboard = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [InlineKeyboardButton(text="🔄 Попробовать снова", callback_data="fx_direct_login")],
+        [InlineKeyboardButton(text="📞 Связь с менеджером", callback_data="topic_manager")],
+        [InlineKeyboardButton(text="🏠 Главное меню", callback_data="continue_flow")]
+    ]
+)
+
+discord_keyboard = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [InlineKeyboardButton(text="👾 Войти в Discord", url=DISCORD_LINK)],
+        [InlineKeyboardButton(text="🏠 Главное меню", callback_data="continue_flow")]
+    ]
+)
+
 back_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
-        [InlineKeyboardButton(text="⬅️ Главное меню", callback_data="continue_flow")]
+        [InlineKeyboardButton(text="🏠 Главное меню", callback_data="continue_flow")]
     ]
 )
 
 # =========================================================
-# УНИВЕРСАЛЬНАЯ ОТПРАВКА С ИМИТАЦИЕЙ НАБОРА
+# БЕЗОПАСНАЯ ОТПРАВКА
 # =========================================================
 
-async def send_response(message: types.Message, text: str, reply_markup=None, parse_mode=None):
+async def safe_send(message: types.Message, text: str, reply_markup=None, parse_mode=None):
     try:
-        if hasattr(message, 'business_connection_id') and message.business_connection_id:
-            await bot.send_chat_action(
-                chat_id=message.chat.id, 
-                action=ChatAction.TYPING, 
-                business_connection_id=message.business_connection_id
-            )
-            await asyncio.sleep(1)
-            
+        biz_id = getattr(message, 'business_connection_id', None)
+        if biz_id:
+            try:
+                await bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING, business_connection_id=biz_id)
+            except Exception:
+                pass
             return await bot.send_message(
                 chat_id=message.chat.id,
                 text=text,
                 reply_markup=reply_markup,
                 parse_mode=parse_mode,
-                business_connection_id=message.business_connection_id
+                business_connection_id=biz_id
             )
         else:
-            await bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
-            await asyncio.sleep(1)
+            try:
+                await bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
+            except Exception:
+                pass
             return await message.answer(text, reply_markup=reply_markup, parse_mode=parse_mode)
     except Exception as e:
-        logging.error(f"Ошибка отправки сообщения: {e}")
+        logging.error(f"Ошибка в safe_send: {e}")
         return None
 
 # =========================================================
-# ОБРАБОТКА СООБЩЕНИЙ ВЛАДЕЛЬЦА И КЛИЕНТА
+# ОБРАБОТКА ДЕЙСТВИЙ ВЛАДЕЛЬЦА И ВХОДЯЩИХ
 # =========================================================
 
 async def handle_owner_action(message: types.Message):
-    clean_text = message.text.strip().lower() if message.text else ""
+    try:
+        clean_text = message.text.strip().lower() if message.text else ""
 
-    # КОМАНДА ВЫХОДА (триггеры: *, stop, off, .off)
-    if clean_text in ["*", "stop", "off", ".off", "/stop"]:
-        active_direct_chats.discard(message.chat.id)
+        if clean_text in ["*", "stop", "off", ".off", "/stop"]:
+            active_direct_chats.discard(message.chat.id)
 
-        # 1. Открепляем предыдущую плашку из шапки чата
-        if message.chat.id in pinned_system_messages:
-            try:
-                msg_id = pinned_system_messages.pop(message.chat.id)
-                await bot.unpin_chat_message(
-                    chat_id=message.chat.id,
-                    message_id=msg_id,
-                    business_connection_id=getattr(message, 'business_connection_id', None)
-                )
-            except Exception as e:
-                logging.error(f"Не удалось открепить сообщение: {e}")
+            if message.chat.id in pinned_system_messages:
+                try:
+                    msg_id = pinned_system_messages.pop(message.chat.id)
+                    await bot.unpin_chat_message(
+                        chat_id=message.chat.id,
+                        message_id=msg_id,
+                        business_connection_id=getattr(message, 'business_connection_id', None)
+                    )
+                except Exception:
+                    pass
 
-        # 2. Отправляем уведомление о выходе
-        system_exit_text = (
-            "> 🔴 **[SYSTEM STATUS]**\n"
-            "> `MANAGER: Vadim left the chat`\n\n"
-            "Спасибо за разговор! 👋 Если появятся новые вопросы — воспользуйтесь меню ниже:"
-        )
-        
-        await send_response(
-            message, 
-            system_exit_text, 
-            reply_markup=back_inline_keyboard,
-            parse_mode="Markdown"
-        )
-        return
+            system_exit_text = (
+                "> 🔴 **[SYSTEM STATUS]**\n"
+                "> `MANAGER: Vadim left the chat`\n\n"
+                "Спасибо за разговор! 👋 Если появятся новые вопросы — воспользуйтесь меню ниже:"
+            )
+            await safe_send(message, system_exit_text, reply_markup=back_inline_keyboard, parse_mode="Markdown")
+            return
 
-    # ВХОД В ДИАЛОГ (отправка первого сообщения владельцем)
-    if message.chat.id not in active_direct_chats:
-        active_direct_chats.add(message.chat.id)
-        
-        system_join_text = (
-            "> 🟢 **[SYSTEM STATUS]**\n"
-            "> `MANAGER: Vadim is now connected`"
-        )
-        
-        sent_msg = await send_response(
-            message, 
-            system_join_text,
-            parse_mode="Markdown"
-        )
+        if message.chat.id not in active_direct_chats:
+            active_direct_chats.add(message.chat.id)
+            
+            system_join_text = (
+                "> 🟢 **[SYSTEM STATUS]**\n"
+                "> `MANAGER: Vadim is now connected`"
+            )
+            sent_msg = await safe_send(message, system_join_text, parse_mode="Markdown")
 
-        # Закрепляем плашку в шапке чата
-        if sent_msg:
-            try:
-                pinned_system_messages[message.chat.id] = sent_msg.message_id
-                await bot.pin_chat_message(
-                    chat_id=message.chat.id,
-                    message_id=sent_msg.message_id,
-                    disable_notification=True,
-                    business_connection_id=getattr(message, 'business_connection_id', None)
-                )
-            except Exception as e:
-                logging.error(f"Не удалось закрепить сообщение: {e}")
+            if sent_msg:
+                try:
+                    pinned_system_messages[message.chat.id] = sent_msg.message_id
+                    await bot.pin_chat_message(
+                        chat_id=message.chat.id,
+                        message_id=sent_msg.message_id,
+                        disable_notification=True,
+                        business_connection_id=getattr(message, 'business_connection_id', None)
+                    )
+                except Exception:
+                    pass
+    except Exception as e:
+        logging.error(f"Ошибка в handle_owner_action: {e}")
 
-async def send_welcome(message: types.Message):
-    is_business = hasattr(message, 'business_connection_id') and message.business_connection_id
-    is_owner = (message.from_user.id == MY_CHAT_ID)
+async def send_welcome(message: types.Message, state: FSMContext):
+    try:
+        # Проверяем, не находится ли пользователь в состоянии авторизации
+        current_state = await state.get_state()
+        if current_state == AuthState.waiting_for_key.state:
+            await process_auth_input(message, state)
+            return
 
-    if is_business:
-        if is_owner or getattr(message, 'is_outgoing', False):
+        is_business = hasattr(message, 'business_connection_id') and message.business_connection_id
+        is_owner = (message.from_user and message.from_user.id == MY_CHAT_ID)
+
+        if is_business:
+            if is_owner or getattr(message, 'is_outgoing', False):
+                await handle_owner_action(message)
+                return
+        elif is_owner:
             await handle_owner_action(message)
             return
-    elif is_owner:
-        await handle_owner_action(message)
-        return
 
-    # ЕСЛИ ПИШЕТ КЛИЕНТ:
-    if message.chat.id in active_direct_chats:
-        return
+        if message.chat.id in active_direct_chats:
+            return
 
-    logging.info(f"Входящий запрос от клиента {message.from_user.id}: {message.text}")
-    await send_response(
-        message, 
-        "Здравствуйте! 👋 Вы хотите со мной поговорить?", 
-        reply_markup=start_inline_keyboard
-    )
+        await safe_send(
+            message, 
+            "Здравствуйте! 👋 Вы хотите со мной поговорить?", 
+            reply_markup=start_inline_keyboard
+        )
+    except Exception as e:
+        logging.error(f"Ошибка в send_welcome: {e}")
 
 # =========================================================
-# ОБРАБОТКА КНОПОК
+# ОБРАБОТКА АВТОРИЗАЦИИ (ПРОВЕРКА ВВОДА)
 # =========================================================
 
-async def process_yes(callback: types.CallbackQuery):
-    await callback.answer("🟢 Сессия активирована!")
-    await callback.message.edit_text(
-        "🔄 Авторизация сессии...\n"
-        "🟢 Идентификация успешно завершена!\n\n"
-        "Доступ к системе открыт. Выберите действие для продолжения:",
+async def process_auth_input(message: types.Message, state: FSMContext):
+    user_input = message.text.strip() if message.text else ""
+    await state.clear()  # Сбрасываем состояние после ввода
+
+    if user_input.lower() == "qwerty17":
+        await safe_send(
+            message,
+            "🎉 **ДОСТУП ПОДТВЕРЖДЁН!**\n"
+            "Добро пожаловать в закрытое комьюнити.\n"
+            "Персональная ссылка на Discord-сервер активирована:",
+            reply_markup=discord_keyboard,
+            parse_mode="Markdown"
+        )
+    else:
+        await safe_send(
+            message,
+            "❌ **ОШИБКА ДОСТУПА**\n"
+            "Введены неверные данные или ID отсутствует в базе.\n"
+            "Попробуйте ввести данные ещё раз или свяжитесь с поддержкой:",
+            reply_markup=fx_retry_keyboard,
+            parse_mode="Markdown"
+        )
+
+# =========================================================
+# ОБРАБОТКА КНОПОК (CALLBACK)
+# =========================================================
+
+async def safe_callback_handle(callback: types.CallbackQuery, handler_func, state: FSMContext):
+    try:
+        await handler_func(callback, state)
+    except Exception as e:
+        logging.error(f"Ошибка Callback: {e}")
+        try:
+            await callback.answer()
+        except Exception:
+            pass
+
+async def process_yes(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    await cb.answer("🟢 Сессия активирована!")
+    await cb.message.edit_text(
+        "🔄 Авторизация сессии...\n🟢 Идентификация успешно завершена!\n\nДоступ к системе открыт. Выберите действие:",
         reply_markup=continue_inline_keyboard
     )
 
-async def process_continue(callback: types.CallbackQuery):
-    active_direct_chats.discard(callback.message.chat.id)
-    await callback.answer("⚡️ Загрузка направлений...")
-    await callback.message.edit_text(
-        "Отлично! 😎 Что именно вас интересует?",
-        reply_markup=topics_inline_keyboard
+async def process_continue(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    active_direct_chats.discard(cb.message.chat.id)
+    await cb.answer("⚡️ Загрузка...")
+    await cb.message.edit_text("Отлично! 😎 Что именно вас интересует?", reply_markup=topics_inline_keyboard)
+
+async def process_bot(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    await cb.answer("🤖 Разработка ботов")
+    await cb.message.edit_text("Супер! 🎯 Напишите ваш вопрос по разработке бота ниже:", reply_markup=back_inline_keyboard)
+
+async def process_fx(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    await cb.answer("📊 Сервер FX")
+    await cb.message.edit_text(
+        "📊 Закрытая инфраструктура FX Funded.\n"
+        "Выберите необходимое действие:",
+        reply_markup=fx_menu_keyboard
     )
 
-async def process_bot(callback: types.CallbackQuery):
-    await callback.answer("🤖 Разработка ботов")
-    await callback.message.edit_text(
-        "Супер! 🎯 Напишите ниже максимально детально ваш вопрос по разработке бота, "
-        "и я обязательно отвечу вам в ближайшее время!",
-        reply_markup=back_inline_keyboard
-    )
-
-async def process_fx(callback: types.CallbackQuery):
-    await callback.answer("📊 Сервер FX")
-    await callback.message.edit_text(
-        "Отлично! 🎯 Напишите ваш вопрос по поводу сервера FX Funded, "
-        "и я отвечу вам в ближайшее время!",
-        reply_markup=back_inline_keyboard
-    )
-
-async def process_direct_chat(callback: types.CallbackQuery):
-    user_info = f"@{callback.from_user.username}" if callback.from_user.username else f"ID {callback.from_user.id}"
-    
+async def process_fx_request(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    user_info = f"@{cb.from_user.username}" if cb.from_user.username else f"ID {cb.from_user.id}"
     try:
         await bot.send_message(
             MY_CHAT_ID, 
-            f"🚨 **ВЫЗОВ В ЧАТ!**\nПользователь {user_info} хочет пообщаться напрямую!"
+            f"🚨 **ЗАЯВКА НА СЕРВЕР FX!**\nПользователь {user_info} подал заявку на доступ к серверу!"
         )
-    except Exception as e:
-        logging.error(f"Ошибка уведомления админа: {e}")
-
-    await callback.answer("🚨 Сигнал отправлен!")
-    await callback.message.edit_text(
-        "Отлично! Я передал сигнал. Подключаюсь к диалогу и отвечу вам прямо сюда в ближайшие минуты! ✍️",
+    except Exception:
+        pass
+    await cb.answer("✅ Заявка подана!")
+    await cb.message.edit_text(
+        "✅ Заявка успешно подана!\n"
+        "Ожидайте, менеджер свяжется с вами в ближайшее время для выдачи доступа.",
         reply_markup=back_inline_keyboard
     )
 
-async def process_manager(callback: types.CallbackQuery):
-    await callback.answer("📞 Контакты")
-    await callback.message.edit_text(
-        f"Номер менеджера: {MY_PHONE_NUMBER}\nЖдём звонка! 📞",
-        reply_markup=back_inline_keyboard
+async def process_fx_direct_login(cb: types.CallbackQuery, state: FSMContext):
+    await state.set_state(AuthState.waiting_for_key)
+    await cb.answer("🔒 Авторизация")
+    await cb.message.edit_text(
+        "🔒 **АВТОРИЗАЦИЯ ДОСТУПА**\n"
+        "Введите ваш персональный ID или ответ на контрольный вопрос below:\n\n"
+        "> ❓ 2+2?",
+        reply_markup=fx_auth_keyboard,
+        parse_mode="Markdown"
     )
 
-async def process_end_chat(callback: types.CallbackQuery):
-    active_direct_chats.discard(callback.message.chat.id)
-    await callback.answer("👋 Чат закрыт")
-    await callback.message.edit_text("Чат завершен. Если потребуется помощь — просто напишите! 👋")
+async def process_direct_chat(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    user_info = f"@{cb.from_user.username}" if cb.from_user.username else f"ID {cb.from_user.id}"
+    try:
+        await bot.send_message(MY_CHAT_ID, f"🚨 **ВЫЗОВ В ЧАТ!**\nПользователь {user_info} хочет пообщаться напрямую!")
+    except Exception:
+        pass
+    await cb.answer("🚨 Сигнал отправлен!")
+    await cb.message.edit_text("Отлично! Я передал сигнал. Подключаюсь к диалогу! ✍️", reply_markup=back_inline_keyboard)
+
+async def process_manager(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    await cb.answer("📞 Контакты")
+    await cb.message.edit_text(f"Номер менеджера: {MY_PHONE_NUMBER}\nЖдём звонка! 📞", reply_markup=back_inline_keyboard)
+
+async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    active_direct_chats.discard(cb.message.chat.id)
+    await cb.answer("👋 Чат закрыт")
+    await cb.message.edit_text("Чат завершен. Если потребуется помощь — просто напишите! 👋")
 
 # =========================================================
-# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ И ВЕБ-СЕРВЕР
+# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ
 # =========================================================
 
 dp.message.register(send_welcome, F.text)
 dp.business_message.register(send_welcome, F.text)
 
-dp.callback_query.register(process_yes, F.data == "yes_start")
-dp.callback_query.register(process_continue, F.data == "continue_flow")
-dp.callback_query.register(process_bot, F.data == "topic_bot")
-dp.callback_query.register(process_fx, F.data == "topic_fx")
-dp.callback_query.register(process_direct_chat, F.data == "topic_direct")
-dp.callback_query.register(process_manager, F.data == "topic_manager")
-dp.callback_query.register(process_end_chat, F.data == "end_chat")
+dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_yes, s), F.data == "yes_start")
+dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_continue, s), F.data == "continue_flow")
+dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_bot, s), F.data == "topic_bot")
+dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_fx, s), F.data == "topic_fx")
+dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_fx_request, s), F.data == "fx_request")
+dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_fx_direct_login, s), F.data == "fx_direct_login")
+dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_direct_chat, s), F.data == "topic_direct")
+dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_manager, s), F.data == "topic_manager")
+dp.callback_query.register(lambda c, s: safe_callback_handle(c, process_end_chat, s), F.data == "end_chat")
 
-async def handle(request):
-    return web.Response(text="Bot is LIVE")
+# =========================================================
+# ВЕБ-СЕРВЕР И ПОЛЛИНГ
+# =========================================================
 
-async def main():
+async def start_web_server():
     app = web.Application()
-    app.router.add_get("/", handle)
+    app.router.add_get("/", lambda r: web.Response(text="Bot is LIVE"))
     runner = web.AppRunner(app)
     await runner.setup()
-    
     port = int(os.environ.get("PORT", 10000))
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
 
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
+async def start_bot_polling():
+    while True:
+        try:
+            await bot.delete_webhook(drop_pending_updates=True)
+            logging.info("Успешный запуск Polling...")
+            await dp.start_polling(
+                bot, 
+                allowed_updates=["message", "business_message", "callback_query"],
+                handle_signals=False
+            )
+        except Exception as e:
+            logging.error(f"Ошибка поллинга: {e}. Перезапуск через 5 сек...")
+            await asyncio.sleep(5)
+
+async def main():
+    await asyncio.gather(
+        start_web_server(),
+        start_bot_polling()
+    )
 
 if __name__ == "__main__":
     asyncio.run(main())
