@@ -1,83 +1,148 @@
 import asyncio
-import logging
-from aiogram import Bot, Dispatcher, F, types
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+import os
+from aiogram import Bot, Dispatcher, types, F
+from aiogram.filters import CommandStart
+from aiogram.types import (
+    ReplyKeyboardMarkup, 
+    KeyboardButton, 
+    InlineKeyboardMarkup, 
+    InlineKeyboardButton,
+    ReplyKeyboardRemove
+)
+from aiohttp import web
 
-API_TOKEN = '8957978373:AAF8NmbH01hjD9xcryMVFAUfuCIAtR-XmAQ'
+# =========================================================
+# НАСТРОЙКИ (Укажите ваши данные здесь)
+# =========================================================
+TOKEN = "8957978373:AAHtwGWuDuFAhaCpS5QvSXACdQVzeTNZVy0"            # Вставьте токен от @BotFather
+MY_PHONE_NUMBER = "+380632873008"  # Вставьте ваш номер телефона
 
-logging.basicConfig(level=logging.INFO)
-bot = Bot(token=API_TOKEN)
+bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
+# =========================================================
+# КЛАВИАТУРЫ (КНОПКИ)
+# =========================================================
 
-def get_main_keyboard():
-  kb = [
-      [
-          InlineKeyboardButton(
-              text='📊 Quant & Algo Stack', callback_data='btn_stack'
-          )
-      ],
-      [
-          InlineKeyboardButton(
-              text='📈 Prop Trading & Forex', callback_data='btn_prop'
-          )
-      ],
-      [
-          InlineKeyboardButton(
-              text='⚙️ Заказать бота / Индикатор', callback_data='btn_order'
-          )
-      ],
-      [
-          InlineKeyboardButton(
-              text='📍 Локация и офис', callback_data='btn_office'
-          )
-      ],
-  ]
-  return InlineKeyboardMarkup(inline_keyboard=kb)
+# 1. Шаг 1: Шуточные варианты «Да» (Reply-клавиатура)
+yes_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="🟢 Да"), KeyboardButton(text="🟢 Дааа 😏")]
+    ],
+    resize_keyboard=True,
+    one_time_keyboard=True
+)
 
+# 2. Шаг 2: Инлайн-кнопки по центру (Продолжить / Завершить)
+continue_inline_keyboard = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [
+            InlineKeyboardButton(text="✅ Продолжить", callback_data="continue_flow"),
+            InlineKeyboardButton(text="❌ Завершить чат", callback_data="end_chat")
+        ]
+    ]
+)
 
-@dp.message() 
-async def handle_business_message(message: types.Message):
-  await message.answer(
-      'Привет! На связи автоматический ассистент Вадима.\n\n'
-      'Вадим — **Funded Trader & Quant Developer**. Занимается бэктестингом,'
-      ' алгоритмической торговлей и разработкой скриптов (Python/Pine'
-      ' Script).\n\n'
-      'Выберите интересующий раздел ниже:',
-      reply_markup=get_main_keyboard(),
-      parse_mode='Markdown',
-  )
+# 3. Шаг 3: Главное меню тем (Reply-клавиатура)
+topics_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="🤖 Создание бота под заказ")],
+        [KeyboardButton(text="📊 Сервер FX Funded / Проп-трейдинг")],
+        [KeyboardButton(text="📞 Связь с менеджером")]
+    ],
+    resize_keyboard=True
+)
 
+# =========================================================
+# ОБРАБОТЧИКИ СООБЩЕНИЙ И ЛОГИКА
+# =========================================================
 
-@dp.callback_query(F.data.startswith('btn_'))
-async def process_callbacks(callback: types.CallbackQuery):
-  if callback.data == 'btn_stack':
-    text = (
-        '💻 **Технический стек:**\n• Python (aiogram, pandas)\n• Pine Script'
-        ' (TradingView)\n• Backtesting & Data Analysis'
+# Приветствие на любую команду /start или первое сообщение
+@dp.message(CommandStart())
+async def start_cmd(message: types.Message):
+    await message.answer(
+        "Здравствуйте! 👋 Вы хотите со мной поговорить?",
+        reply_markup=yes_keyboard
     )
-  elif callback.data == 'btn_prop':
-    text = (
-        '📈 **Trading & Forex:**\n• Quant Analysis & Prop Capital\n• Рынки:'
-        ' Forex & Crypto'
-    )
-  elif callback.data == 'btn_order':
-    text = (
-        '⚙️ **Заказ:** Напишите ТЗ прямо в этот чат, Вадим ответит при первой'
-        ' возможности.'
-    )
-  elif callback.data == 'btn_office':
-    text = '📍 **Локация:** БЦ «Optima Plaza», Львов | Братислава'
 
-  await callback.message.answer(
-      text, parse_mode='Markdown', reply_markup=get_main_keyboard()
-  )
-  await callback.answer()
+# Обработка нажатия «Да» или «Дааа»
+@dp.message(F.text.in_(["🟢 Да", "🟢 Дааа 😏"]))
+async def process_yes(message: types.Message):
+    # Удаляем предыдущую клавиатуру и показываем загрузку
+    loading_msg = await message.answer(
+        "⚙️ Аккаунт использует открытые доступы... Загрузка данных... ⏳",
+        reply_markup=ReplyKeyboardRemove()
+    )
+    
+    # Пауза 1.5 секунды для имитации системной проверки
+    await asyncio.sleep(1.5)
+    
+    # Редактируем сообщение на результат с инлайн-кнопками по центру
+    await loading_msg.edit_text(
+        "❇️ Проверка завершена успешно! Желаете продолжить?",
+        reply_markup=continue_inline_keyboard
+    )
 
+# Нажатие на инлайн-кнопку «Завершить чат»
+@dp.callback_query(F.data == "end_chat")
+async def process_end_chat(callback: types.CallbackQuery):
+    await callback.message.delete()
+    await callback.message.answer(
+        "Чат завершен. Потребуется помощь — просто напишите снова! 👋"
+    )
+    await callback.answer()
+
+# Нажатие на инлайн-кнопку «Продолжить»
+@dp.callback_query(F.data == "continue_flow")
+async def process_continue(callback: types.CallbackQuery):
+    await callback.message.delete()
+    await callback.message.answer(
+        "Отлично, я так и думал! 😎 Что именно вас интересует?",
+        reply_markup=topics_keyboard
+    )
+    await callback.answer()
+
+# Обработка выбора тем «Создание бота» и «Сервер FX Funded»
+@dp.message(F.text.in_(["🤖 Создание бота под заказ", "📊 Сервер FX Funded / Проп-трейдинг"]))
+async def process_topics(message: types.Message):
+    await message.answer(
+        "Супер! 🎯 Напишите ниже максимально детально ваш вопрос по этой теме, "
+        "и я обязательно отвечу вам в ближайшее время!"
+    )
+
+# Обработка выбора темы «Связь с менеджером»
+@dp.message(F.text == "📞 Связь с менеджером")
+async def process_manager(message: types.Message):
+    await message.answer(
+        f"Номер менеджера: {MY_PHONE_NUMBER}\n"
+        "Ждём звонка! 📞"
+    )
+
+# Обработчик для любых других входящих текстов (перенаправление на старт)
+@dp.message()
+async def default_fallback(message: types.Message):
+    await message.answer(
+        "Здравствуйте! 👋 Вы хотите со мной поговорить?",
+        reply_markup=yes_keyboard
+    )
+
+# =========================================================
+# ВЕБ-СЕРВЕР ДЛЯ ОБХОДА PORT TIMEOUT НА RENDER
+# =========================================================
+async def handle(request):
+    return web.Response(text="Bot is LIVE")
 
 async def main():
-  await dp.start_polling(bot)
+    app = web.Application()
+    app.router.add_get("/", handle)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    
+    port = int(os.environ.get("PORT", 10000))
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
 
+    await dp.start_polling(bot)
 
-if __name__ == '__main__':
-  asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
