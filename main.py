@@ -28,6 +28,10 @@ active_managers = set() # Множество активных подключен
 class AuthState(StatesGroup):
     waiting_for_key = State()
 
+# =========================================================
+# КЛАВИАТУРЫ
+# =========================================================
+
 start_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [
@@ -92,6 +96,10 @@ back_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
+# =========================================================
+# БЕЗОПАСНОЕ РЕДАКТИРОВАНИЕ
+# =========================================================
+
 async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_markup=None):
     try:
         await cb.answer()
@@ -128,6 +136,10 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
         except Exception as err:
             logging.error(f"Критическая ошибка отправки: {err}")
 
+# =========================================================
+# ХЭНДЛЕРЫ СООБЩЕНИЙ
+# =========================================================
+
 async def send_welcome(message: types.Message, state: FSMContext):
     try:
         current_state = await state.get_state()
@@ -160,6 +172,30 @@ async def handle_business_message(message: types.Message, state: FSMContext):
         biz_id = getattr(message, 'business_connection_id', None)
         clean_text = message.text.strip().lower() if message.text else ""
         is_owner = (message.from_user and message.from_user.id == MY_CHAT_ID) or getattr(message, 'is_outgoing', False)
+
+        # === ДОБАВЛЕНО: ПРОВЕРКА ПАРОЛЯ В БИЗНЕС-ЧАТЕ ===
+        current_state = await state.get_state()
+        if not is_owner and current_state == AuthState.waiting_for_key.state:
+            user_input = message.text.strip() if message.text else ""
+            await state.clear()
+            if user_input.lower() == "qwerty17":
+                await bot.send_message(
+                    chat_id=message.chat.id,
+                    text="🎉 <b>ДОСТУП ПОДТВЕРЖДЁН!</b>\nПерсональная ссылка активирована:",
+                    reply_markup=discord_keyboard,
+                    parse_mode="HTML",
+                    business_connection_id=biz_id
+                )
+            else:
+                await bot.send_message(
+                    chat_id=message.chat.id,
+                    text="❌ <b>ОШИБКА ДОСТУПА</b>\nНеверный пароль. Попробуйте еще раз:",
+                    reply_markup=fx_retry_keyboard,
+                    parse_mode="HTML",
+                    business_connection_id=biz_id
+                )
+            return
+        # ================================================
 
         # Если владелец пишет звездочку или стоп — завершаем сеанс
         if is_owner and clean_text in ["*", "stop", "off", ".off", "/stop"]:
@@ -210,6 +246,10 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             )
     except Exception as e:
         logging.error(f"Ошибка в handle_business_message: {e}")
+
+# =========================================================
+# ОБРАБОТКА КНОПОК (CALLBACK)
+# =========================================================
 
 async def process_yes(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
@@ -272,6 +312,10 @@ async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
         active_managers.discard(cb.message.chat.id)
     await safe_cb_answer_and_edit(cb, "Чат завершен. Если потребуется помощь — просто напишите! 👋", reply_markup=back_inline_keyboard)
 
+# =========================================================
+# РЕГИСТРАЦИЯ ХЭНДЛЕРОВ
+# =========================================================
+
 dp.message.register(send_welcome, F.text)
 dp.business_message.register(handle_business_message, F.text)
 
@@ -284,6 +328,10 @@ dp.callback_query.register(process_fx_direct_login, F.data == "fx_direct_login")
 dp.callback_query.register(process_direct_chat, F.data == "topic_direct")
 dp.callback_query.register(process_manager, F.data == "topic_manager")
 dp.callback_query.register(process_end_chat, F.data == "end_chat")
+
+# =========================================================
+# ВЕБ-СЕРВЕР И ПОЛЛИНГ
+# =========================================================
 
 async def start_web_server():
     app = web.Application()
