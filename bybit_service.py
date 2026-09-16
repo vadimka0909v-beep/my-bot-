@@ -1,11 +1,22 @@
 import ccxt.async_support as ccxt
 import pandas as pd
-import pandas_ta as ta
 
 bybit = ccxt.bybit({
     'enableRateLimit': True,
     'options': {'defaultType': 'future'}
 })
+
+def calculate_rsi(prices, period=14):
+    """Чистый и быстрый расчёт RSI без сторонних библиотек"""
+    if len(prices) < period + 1:
+        return 50.0
+    delta = prices.diff()
+    gain = (delta.where(delta > 0, 0)).rolling(window=period).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(window=period).mean()
+    rs = gain / loss
+    rsi = 100 - (100 / (1 + rs))
+    val = rsi.iloc[-1]
+    return float(val) if pd.notna(val) else 50.0
 
 async def get_all_usdt_tickers():
     try:
@@ -40,8 +51,7 @@ async def get_coin_full_analysis(symbol: str):
 
         ohlcv_1h = await bybit.fetch_ohlcv(full_symbol, timeframe='1h', limit=50)
         df = pd.DataFrame(ohlcv_1h, columns=['timestamp', 'open', 'high', 'low', 'close', 'volume'])
-        rsi_series = ta.rsi(df['close'], length=14)
-        rsi_1h = rsi_series.iloc[-1] if rsi_series is not None and not rsi_series.empty else 50.0
+        rsi_1h = calculate_rsi(df['close'], period=14)
 
         return {
             'symbol': clean_symbol,
