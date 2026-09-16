@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bybit Crypto Scanner</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://s3.tradingview.com/tv.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #131722; color: #d1d4dc; padding: 12px; font-size: 14px; }
+        .search-box { position: relative; margin-bottom: 12px; }
+        input { width: 100%; padding: 10px 14px; background: #1e222d; border: 1px solid #2a2e3d; border-radius: 8px; color: #fff; font-size: 15px; outline: none; }
+        .dropdown { position: absolute; top: 45px; left: 0; right: 0; background: #1e222d; border: 1px solid #2a2e3d; border-radius: 8px; max-height: 200px; overflow-y: auto; z-index: 100; display: none; }
+        .dropdown div { padding: 10px; cursor: pointer; border-bottom: 1px solid #2a2e3d; }
+        .dropdown div:hover { background: #2a2e3d; }
+        .card { background: #1e222d; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+        .header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .coin-title { font-size: 18px; font-weight: bold; color: #fff; }
+        .price { font-size: 18px; font-weight: bold; }
+        .green { color: #089981; }
+        .red { color: #f23645; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .metric { background: #131722; padding: 8px 10px; border-radius: 6px; }
+        .metric-title { font-size: 11px; color: #787b86; margin-bottom: 4px; }
+        .metric-value { font-size: 14px; font-weight: bold; color: #fff; }
+        #chart { height: 320px; border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="🔍 Поиск монеты (напр. BTC, ETH, SUI)..." oninput="filterCoins()">
+        <div class="dropdown" id="dropdown"></div>
+    </div>
+
+    <div class="card" id="mainCard">
+        <div class="header-info">
+            <div>
+                <span class="coin-title" id="coinName">BTC/USDT</span>
+            </div>
+            <div style="text-align: right;">
+                <div class="price" id="coinPrice">---</div>
+                <div id="coinChange" style="font-size: 12px;">---</div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="metric">
+                <div class="metric-title">Funding Rate</div>
+                <div class="metric-value" id="mFunding">---</div>
+            </div>
+            <div class="metric">
+                <div class="metric-title">Open Interest</div>
+                <div class="metric-value" id="mOI">---</div>
+            </div>
+            <div class="metric">
+                <div class="metric-title">Стакан (Buy / Sell)</div>
+                <div class="metric-value" id="mImbalance">---</div>
+            </div>
+            <div class="metric">
+                <div class="metric-title">RSI (1h)</div>
+                <div class="metric-value" id="mRSI">---</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="chart"></div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let allCoins = ["BTC", "ETH", "SOL", "SUI", "XRP", "DOGE", "PEPE", "NEAR", "APT", "LINK"];
+        let currentSymbol = "BTC";
+
+        async function loadTickers() {
+            try {
+                let res = await fetch('/api/tickers');
+                let data = await res.json();
+                if (data && data.length > 0) allCoins = data;
+            } catch(e){}
+        }
+
+        function filterCoins() {
+            let val = document.getElementById('searchInput').value.toUpperCase();
+            let dd = document.getElementById('dropdown');
+            if(!val) { dd.style.display = 'none'; return; }
+            let matches = allCoins.filter(c => c.includes(val)).slice(0, 10);
+            if(matches.length === 0) { dd.style.display = 'none'; return; }
+            
+            dd.innerHTML = matches.map(c => `<div onclick="selectCoin('${c}')">${c}/USDT</div>`).join('');
+            dd.style.display = 'block';
+        }
+
+        function selectCoin(symbol) {
+            currentSymbol = symbol;
+            document.getElementById('searchInput').value = '';
+            document.getElementById('dropdown').style.display = 'none';
+            loadAnalysis(symbol);
+            loadChart(symbol);
+        }
+
+        async function loadAnalysis(symbol) {
+            try {
+                let res = await fetch(`/api/analysis?symbol=${symbol}`);
+                let data = await res.json();
+                if(!data) return;
+
+                document.getElementById('coinName').innerText = `${data.symbol}/USDT`;
+                document.getElementById('coinPrice').innerText = `$${data.price}`;
+                
+                let changeEl = document.getElementById('coinChange');
+                changeEl.innerText = `${data.change_24h > 0 ? '+' : ''}${data.change_24h}% (24h)`;
+                changeEl.className = data.change_24h >= 0 ? 'green' : 'red';
+
+                let fEl = document.getElementById('mFunding');
+                fEl.innerText = `${data.funding_rate}%`;
+                fEl.className = data.funding_rate > 0 ? 'metric-value green' : 'metric-value red';
+
+                document.getElementById('mOI').innerText = `${data.open_interest.toLocaleString()}`;
+                document.getElementById('mImbalance').innerText = `${data.buy_imbalance}% / ${data.sell_imbalance}%`;
+                
+                let rsiEl = document.getElementById('mRSI');
+                rsiEl.innerText = data.rsi_1h;
+                rsiEl.className = data.rsi_1h >= 70 ? 'metric-value red' : (data.rsi_1h <= 30 ? 'metric-value green' : 'metric-value');
+
+            } catch(e){}
+        }
+
+        function loadChart(symbol) {
+            document.getElementById('chart').innerHTML = '';
+            new TradingView.widget({
+                "autosize": true,
+                "symbol": `BYBIT:${symbol}USDT.P`,
+                "interval": "60",
+                "timezone": "Etc/UTC",
+                "theme": "dark",
+                "style": "1",
+                "locale": "ru",
+                "toolbar_bg": "#f1f3f6",
+                "enable_publishing": false,
+                "hide_side_toolbar": true,
+                "container_id": "chart"
+            });
+        }
+
+        loadTickers();
+        selectCoin('BTC');
+    </script>
+</body>
+</html>
