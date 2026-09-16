@@ -1,152 +1,475 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Bybit Crypto Scanner</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://s3.tradingview.com/tv.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Holost.V Trading Terminal</title>
+    <!-- Подключаем стили и шрифт -->
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background-color: #131722; color: #d1d4dc; padding: 12px; font-size: 14px; }
-        .search-box { position: relative; margin-bottom: 12px; }
-        input { width: 100%; padding: 10px 14px; background: #1e222d; border: 1px solid #2a2e3d; border-radius: 8px; color: #fff; font-size: 15px; outline: none; }
-        .dropdown { position: absolute; top: 45px; left: 0; right: 0; background: #1e222d; border: 1px solid #2a2e3d; border-radius: 8px; max-height: 200px; overflow-y: auto; z-index: 100; display: none; }
-        .dropdown div { padding: 10px; cursor: pointer; border-bottom: 1px solid #2a2e3d; }
-        .dropdown div:hover { background: #2a2e3d; }
-        .card { background: #1e222d; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
-        .header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .coin-title { font-size: 18px; font-weight: bold; color: #fff; }
-        .price { font-size: 18px; font-weight: bold; }
-        .green { color: #089981; }
-        .red { color: #f23645; }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-        .metric { background: #131722; padding: 8px 10px; border-radius: 6px; }
-        .metric-title { font-size: 11px; color: #787b86; margin-bottom: 4px; }
-        .metric-value { font-size: 14px; font-weight: bold; color: #fff; }
-        #chart { height: 320px; border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+        :root {
+            --bg-main: #0c0d10;
+            --bg-card: #14161b;
+            --bg-sidebar: #101216;
+            --accent-green: #00e79e;
+            --accent-red: #ff3b30;
+            --text-main: #ffffff;
+            --text-muted: #8a919e;
+            --border-color: rgba(255, 255, 255, 0.06);
+            --glow-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* --- Intro Screen (Заставка) --- */
+        #intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #08090c;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+
+        .intro-content {
+            text-align: center;
+        }
+
+        .intro-logo {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--text-main);
+            opacity: 0;
+            transform: translateY(10px);
+            animation: fadeInLogo 1.5s ease forwards;
+        }
+
+        .intro-logo span {
+            color: var(--accent-green);
+        }
+
+        @keyframes fadeInLogo {
+            0% { opacity: 0; transform: translateY(10px); }
+            50% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+
+        .fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        /* --- Левая панель (Sidebar) --- */
+        .sidebar {
+            width: 72px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            gap: 20px;
+            z-index: 10;
+        }
+
+        .sidebar-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: transparent;
+        }
+
+        .sidebar-icon:hover, .sidebar-icon.active {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--accent-green);
+        }
+
+        .sidebar-icon svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        /* --- Основной контейнер интерфейса --- */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Верхняя панель (Header & Search) --- */
+        header {
+            height: 64px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            background-color: var(--bg-main);
+        }
+
+        .search-wrapper {
+            position: relative;
+            width: 280px;
+        }
+
+        .search-input {
+            width: 100%;
+            height: 38px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0 14px 0 36px;
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-green);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            fill: var(--text-muted);
+        }
+
+        /* Выпадающие подсказки поиска */
+        .search-dropdown {
+            position: absolute;
+            top: 44px;
+            left: 0;
+            width: 100%;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            z-index: 100;
+        }
+
+        .search-item {
+            padding: 10px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .search-item:hover {
+            background-color: rgba(255, 255, 255, 0.03);
+            color: var(--accent-green);
+        }
+
+        .quick-coins {
+            display: flex;
+            gap: 12px;
+        }
+
+        .coin-chip {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .coin-chip:hover {
+            border-color: var(--accent-green);
+        }
+
+        .coin-chip.positive { color: var(--accent-green); }
+        .coin-chip.negative { color: var(--accent-red); }
+
+        /* --- Рабочая область (Центр + Правая панель) --- */
+        .workspace {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Центр: График */
+        .chart-section {
+            flex: 1;
+            background-color: var(--bg-main);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #tradingview-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Правая панель инструментов и калькуляторов */
+        .right-panel {
+            width: 320px;
+            background-color: var(--bg-card);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 16px;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .calc-box {
+            background-color: var(--bg-sidebar);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .calc-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .calc-input-group label {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .calc-input-group input {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            height: 32px;
+            padding: 0 10px;
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .calc-input-group input:focus {
+            border-color: var(--accent-green);
+        }
+
+        .calc-result {
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .action-btn {
+            background-color: var(--accent-green);
+            color: #000;
+            font-weight: 700;
+            border: none;
+            border-radius: 10px;
+            height: 40px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            font-size: 13px;
+        }
+
+        .action-btn:hover {
+            opacity: 0.9;
+        }
     </style>
 </head>
 <body>
 
-    <div class="search-box">
-        <input type="text" id="searchInput" placeholder="🔍 Поиск монеты (напр. BTC, ETH, SUI)..." oninput="filterCoins()">
-        <div class="dropdown" id="dropdown"></div>
-    </div>
-
-    <div class="card" id="mainCard">
-        <div class="header-info">
-            <div>
-                <span class="coin-title" id="coinName">BTC/USDT</span>
-            </div>
-            <div style="text-align: right;">
-                <div class="price" id="coinPrice">---</div>
-                <div id="coinChange" style="font-size: 12px;">---</div>
-            </div>
-        </div>
-
-        <div class="grid">
-            <div class="metric">
-                <div class="metric-title">Funding Rate</div>
-                <div class="metric-value" id="mFunding">---</div>
-            </div>
-            <div class="metric">
-                <div class="metric-title">Open Interest</div>
-                <div class="metric-value" id="mOI">---</div>
-            </div>
-            <div class="metric">
-                <div class="metric-title">Стакан (Buy / Sell)</div>
-                <div class="metric-value" id="mImbalance">---</div>
-            </div>
-            <div class="metric">
-                <div class="metric-title">RSI (1h)</div>
-                <div class="metric-value" id="mRSI">---</div>
-            </div>
+    <!-- Вступительная заставка -->
+    <div id="intro-screen">
+        <div class="intro-content">
+            <div class="intro-logo">Holost<span>.</span>V</div>
         </div>
     </div>
 
-    <div id="chart"></div>
+    <!-- Левая панель навигации -->
+    <div class="sidebar">
+        <div class="sidebar-icon active" title="Dashboard">
+            <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        </div>
+        <div class="sidebar-icon" title="Wallet">
+            <svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        </div>
+        <div class="sidebar-icon" title="Trade">
+            <svg viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></svg>
+        </div>
+        <div class="sidebar-icon" title="Analytics">
+            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+        </div>
+        <div class="sidebar-icon" title="Settings" style="margin-top: auto;">
+            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        </div>
+    </div>
 
+    <!-- Основной интерфейс -->
+    <div class="main-container">
+        <!-- Верхняя панель -->
+        <header>
+            <div class="search-wrapper">
+                <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="text" id="coinSearch" class="search-input" placeholder="Пошук токена (напр. BTC, ETH)..." autocomplete="off">
+                <div id="searchDropdown" class="search-dropdown"></div>
+            </div>
+            <div class="quick-coins" id="quickCoinsHeader">
+                <!-- Быстрые теги монет загружаются динамически -->
+                <div class="coin-chip positive">BTC/USDT +2.4%</div>
+                <div class="coin-chip negative">ETH/USDT -1.1%</div>
+                <div class="coin-chip positive">SOL/USDT +5.8%</div>
+            </div>
+        </header>
+
+        <!-- Рабочая зона -->
+        <div class="workspace">
+            <!-- Центр: График -->
+            <div class="chart-section">
+                <div id="tradingview-container"></div>
+            </div>
+
+            <!-- Правая панель управления и калькуляторы -->
+            <div class="right-panel">
+                <div class="panel-title">Калькулятор прибутку</div>
+                <div class="calc-box">
+                    <div class="calc-input-group">
+                        <label>Ціна входу ($)</label>
+                        <input type="number" id="entryPrice" placeholder="60000">
+                    </div>
+                    <div class="calc-input-group">
+                        <label>Ціна виходу ($)</label>
+                        <input type="number" id="exitPrice" placeholder="65000">
+                    </div>
+                    <div class="calc-input-group">
+                        <label>Сума інвестиції ($)</label>
+                        <input type="number" id="investAmount" placeholder="1000">
+                    </div>
+                    <div class="calc-result">
+                        <span>Прибуток:</span>
+                        <span id="profitResult" style="color: var(--accent-green);">+$0.00 (0.00%)</span>
+                    </div>
+                </div>
+
+                <div class="panel-title" style="margin-top: 8px;">Ризик-менеджмент</div>
+                <div class="calc-box">
+                    <div class="calc-input-group">
+                        <label>Stop-Loss ($)</label>
+                        <input type="number" id="stopLossPrice" placeholder="58000">
+                    </div>
+                    <div class="calc-input-group">
+                        <label>Take-Profit ($)</label>
+                        <input type="number" id="takeProfitPrice" placeholder="66000">
+                    </div>
+                    <button class="action-btn" id="calcRiskBtn">Розрахувати ризик</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Подключаем скрипт TradingView виджета -->
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
+        // Скрытие заставки через 1.2 секунды
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const intro = document.getElementById('intro-screen');
+                intro.classList.add('fade-out');
+            }, 1200);
+        });
 
-        let allCoins = ["BTC", "ETH", "SOL", "SUI", "XRP", "DOGE", "PEPE", "NEAR", "APT", "LINK"];
-        let currentSymbol = "BTC";
+        // Инициализация TradingView Графика (по умолчанию BTC)
+        let tvWidget = null;
 
-        async function loadTickers() {
-            try {
-                let res = await fetch('/api/tickers');
-                let data = await res.json();
-                if (data && data.length > 0) allCoins = data;
-            } catch(e){}
-        }
-
-        function filterCoins() {
-            let val = document.getElementById('searchInput').value.toUpperCase();
-            let dd = document.getElementById('dropdown');
-            if(!val) { dd.style.display = 'none'; return; }
-            let matches = allCoins.filter(c => c.includes(val)).slice(0, 10);
-            if(matches.length === 0) { dd.style.display = 'none'; return; }
-            
-            dd.innerHTML = matches.map(c => `<div onclick="selectCoin('${c}')">${c}/USDT</div>`).join('');
-            dd.style.display = 'block';
-        }
-
-        function selectCoin(symbol) {
-            currentSymbol = symbol;
-            document.getElementById('searchInput').value = '';
-            document.getElementById('dropdown').style.display = 'none';
-            loadAnalysis(symbol);
-            loadChart(symbol);
-        }
-
-        async function loadAnalysis(symbol) {
-            try {
-                let res = await fetch(`/api/analysis?symbol=${symbol}`);
-                let data = await res.json();
-                if(!data) return;
-
-                document.getElementById('coinName').innerText = `${data.symbol}/USDT`;
-                document.getElementById('coinPrice').innerText = `$${data.price}`;
-                
-                let changeEl = document.getElementById('coinChange');
-                changeEl.innerText = `${data.change_24h > 0 ? '+' : ''}${data.change_24h}% (24h)`;
-                changeEl.className = data.change_24h >= 0 ? 'green' : 'red';
-
-                let fEl = document.getElementById('mFunding');
-                fEl.innerText = `${data.funding_rate}%`;
-                fEl.className = data.funding_rate > 0 ? 'metric-value green' : 'metric-value red';
-
-                document.getElementById('mOI').innerText = `${data.open_interest.toLocaleString()}`;
-                document.getElementById('mImbalance').innerText = `${data.buy_imbalance}% / ${data.sell_imbalance}%`;
-                
-                let rsiEl = document.getElementById('mRSI');
-                rsiEl.innerText = data.rsi_1h;
-                rsiEl.className = data.rsi_1h >= 70 ? 'metric-value red' : (data.rsi_1h <= 30 ? 'metric-value green' : 'metric-value');
-
-            } catch(e){}
-        }
-
-        function loadChart(symbol) {
-            document.getElementById('chart').innerHTML = '';
-            new TradingView.widget({
+        function initTradingView(symbol = "BINANCE:BTCUSDT") {
+            document.getElementById('tradingview-container').innerHTML = "";
+            tvWidget = new TradingView.widget({
                 "autosize": true,
-                "symbol": `BYBIT:${symbol}USDT.P`,
-                "interval": "60",
+                "symbol": symbol,
+                "interval": "D",
                 "timezone": "Etc/UTC",
                 "theme": "dark",
                 "style": "1",
-                "locale": "ru",
-                "toolbar_bg": "#f1f3f6",
+                "locale": "uk",
+                "toolbar_bg": "#14161b",
                 "enable_publishing": false,
-                "hide_side_toolbar": true,
-                "container_id": "chart"
+                "hide_side_toolbar": false,
+                "allow_symbol_change": true,
+                "container_id": "tradingview-container"
             });
         }
 
-        loadTickers();
-        selectCoin('BTC');
+        // Запуск графика по умолчанию
+        initTradingView("BINANCE:BTCUSDT");
+
+        // Простой расчет прибыли
+        document.getElementById('entryPrice').addEventListener('input', calculateProfit);
+        document.getElementById('exitPrice').addEventListener('input', calculateProfit);
+        document.getElementById('investAmount').addEventListener('input', calculateProfit);
+
+        function calculateProfit() {
+            const entry = parseFloat(document.getElementById('entryPrice').value) || 0;
+            const exit = parseFloat(document.getElementById('exitPrice').value) || 0;
+            const amount = parseFloat(document.getElementById('investAmount').value) || 0;
+
+            if (entry > 0 && exit > 0 && amount > 0) {
+                const profitUSD = (amount / entry) * (exit - entry);
+                const profitPercent = ((exit - entry) / entry) * 100;
+                
+                const resEl = document.getElementById('profitResult');
+                resEl.textContent = `${profitUSD >= 0 ? '+' : ''}$${profitUSD.toFixed(2)} (${profitPercent.toFixed(2)}%)`;
+                resEl.style.color = profitUSD >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+            }
+        }
     </script>
 </body>
 </html>
