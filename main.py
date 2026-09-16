@@ -91,7 +91,7 @@ back_inline_keyboard = InlineKeyboardMarkup(
 )
 
 # =========================================================
-# БЕЗПЕЧНЕ РЕДАГУВАННЯ
+# БЕЗПЕЧНЕ РЕДАГУВАННЯ (З ПІДДЕРЖКОЮ TELEGRAM BUSINESS)
 # =========================================================
 
 async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_markup=None):
@@ -103,7 +103,7 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
     if not cb.message:
         return
 
-    biz_id = getattr(cb.message, 'business_connection_id', None)
+    biz_id = getattr(cb, 'business_connection_id', None) or getattr(cb.message, 'business_connection_id', None)
     
     try:
         if biz_id:
