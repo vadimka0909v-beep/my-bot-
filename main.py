@@ -15,7 +15,7 @@ logging.basicConfig(level=logging.INFO)
 # =========================================================
 # ДАННЫЕ
 # =========================================================
-TOKEN = os.getenv("BOT_TOKEN", "8957978373:AAFLVegJcAi8Cuq3SqMmXk9Q4SOSJ8TgzsY")
+TOKEN = os.getenv("BOT_TOKEN", "8957978373:AAFLVegJcAi8Cuq3SOSJ8TgzsY")
 MY_CHAT_ID = 8980459481
 MY_PHONE_NUMBER = "+380632873008"
 DISCORD_LINK = "https://discord.gg/your_link_here"
@@ -43,9 +43,22 @@ start_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
+# Для обычного бота (поддерживает WebApp)
 topics_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="📈 Трейдинг Сканер (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL))],
+        [InlineKeyboardButton(text="🤖 Бот під замовлення [🔥 Популярне]", callback_data="topic_bot")],
+        [InlineKeyboardButton(text="📊 Сервер FX Funded [🟢 Онлайн]", callback_data="topic_fx")],
+        [InlineKeyboardButton(text="💬 Прямий зв'язок [⚡️ Швидка відповідь]", callback_data="topic_direct")],
+        [InlineKeyboardButton(text="📞 Зв'язок з менеджером [⏳ Очікування]", callback_data="topic_manager")],
+        [InlineKeyboardButton(text="❌ Завершити діалог", callback_data="end_chat")]
+    ]
+)
+
+# Для Telegram Business (без WebApp, чтобы Telegram не выдавал BUTTON_TYPE_INVALID)
+topics_business_keyboard = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [InlineKeyboardButton(text="📈 Трейдинг Сканер (Открыть)", url=WEBAPP_URL)],
         [InlineKeyboardButton(text="🤖 Бот під замовлення [🔥 Популярне]", callback_data="topic_bot")],
         [InlineKeyboardButton(text="📊 Сервер FX Funded [🟢 Онлайн]", callback_data="topic_fx")],
         [InlineKeyboardButton(text="💬 Прямий зв'язок [⚡️ Швидка відповідь]", callback_data="topic_direct")],
@@ -105,6 +118,10 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
 
     biz_id = getattr(cb, 'business_connection_id', None) or getattr(cb.message, 'business_connection_id', None)
     chat_id = cb.message.chat.id
+
+    # Выбираем безопасную клавиатуру для бизнеса
+    if biz_id and reply_markup == topics_inline_keyboard:
+        reply_markup = topics_business_keyboard
 
     try:
         if biz_id:
@@ -226,7 +243,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             )
             return
 
-        # Привітання нового бізнес-клієнта
+        # Привітання нового бізнес-клієнта (или если чат был сброшен)
         if not is_owner and message.chat.id not in welcomed_business_users:
             welcomed_business_users.add(message.chat.id)
             await bot.send_message(
@@ -316,7 +333,6 @@ async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
 dp.business_message.register(handle_business_message)
 dp.message.register(send_welcome, F.chat.type == "private", ~F.business_connection_id)
 
-# Реєстрація callback_query для звичайних та бізнес чатів
 dp.callback_query.register(process_yes, F.data == "yes_start")
 dp.callback_query.register(process_continue, F.data == "continue_flow")
 dp.callback_query.register(process_bot, F.data == "topic_bot")
