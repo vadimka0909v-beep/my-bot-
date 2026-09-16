@@ -104,12 +104,13 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
         return
 
     biz_id = getattr(cb, 'business_connection_id', None) or getattr(cb.message, 'business_connection_id', None)
-    
+    chat_id = cb.message.chat.id
+
     try:
         if biz_id:
             await bot.edit_message_text(
                 text=text,
-                chat_id=cb.message.chat.id,
+                chat_id=chat_id,
                 message_id=cb.message.message_id,
                 business_connection_id=biz_id,
                 reply_markup=reply_markup,
@@ -121,7 +122,7 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
         logging.error(f"Помилка редагування: {e}")
         try:
             await bot.send_message(
-                chat_id=cb.message.chat.id,
+                chat_id=chat_id,
                 text=text,
                 reply_markup=reply_markup,
                 business_connection_id=biz_id,
@@ -243,22 +244,27 @@ async def handle_business_message(message: types.Message, state: FSMContext):
 # =========================================================
 
 async def process_yes(cb: types.CallbackQuery, state: FSMContext):
+    logging.info(f"CALLBACK RECEIVED: yes_start | user={cb.from_user.id}")
     await state.clear()
     await safe_cb_answer_and_edit(cb, "Чудово! 😎 Що саме вас цікавить?", reply_markup=topics_inline_keyboard)
 
 async def process_continue(cb: types.CallbackQuery, state: FSMContext):
+    logging.info(f"CALLBACK RECEIVED: continue_flow | user={cb.from_user.id}")
     await state.clear()
     await safe_cb_answer_and_edit(cb, "Чудово! 😎 Що саме вас цікавить?", reply_markup=topics_inline_keyboard)
 
 async def process_bot(cb: types.CallbackQuery, state: FSMContext):
+    logging.info(f"CALLBACK RECEIVED: topic_bot | user={cb.from_user.id}")
     await state.clear()
     await safe_cb_answer_and_edit(cb, "Супер! 🎯 Напишіть ваше запитання щодо розробки бота нижче:", reply_markup=back_inline_keyboard)
 
 async def process_fx(cb: types.CallbackQuery, state: FSMContext):
+    logging.info(f"CALLBACK RECEIVED: topic_fx | user={cb.from_user.id}")
     await state.clear()
     await safe_cb_answer_and_edit(cb, "📊 Закрита інфраструктура FX Funded.\nОберіть дію:", reply_markup=fx_menu_keyboard)
 
 async def process_fx_request(cb: types.CallbackQuery, state: FSMContext):
+    logging.info(f"CALLBACK RECEIVED: fx_request | user={cb.from_user.id}")
     await state.clear()
     user = cb.from_user
     safe_name = escape(user.full_name) if user.full_name else "Без імені"
@@ -270,6 +276,7 @@ async def process_fx_request(cb: types.CallbackQuery, state: FSMContext):
     await safe_cb_answer_and_edit(cb, "✅ Заявку подано! Очікуйте на відповідь менеджера.", reply_markup=back_inline_keyboard)
 
 async def process_fx_direct_login(cb: types.CallbackQuery, state: FSMContext):
+    logging.info(f"CALLBACK RECEIVED: fx_direct_login | user={cb.from_user.id}")
     await state.set_state(AuthState.waiting_for_key)
     await safe_cb_answer_and_edit(
         cb,
@@ -278,6 +285,7 @@ async def process_fx_direct_login(cb: types.CallbackQuery, state: FSMContext):
     )
 
 async def process_direct_chat(cb: types.CallbackQuery, state: FSMContext):
+    logging.info(f"CALLBACK RECEIVED: topic_direct | user={cb.from_user.id}")
     await state.clear()
     user = cb.from_user
     safe_name = escape(user.full_name) if user.full_name else "Без імені"
@@ -289,10 +297,12 @@ async def process_direct_chat(cb: types.CallbackQuery, state: FSMContext):
     await safe_cb_answer_and_edit(cb, "Чудово! Сигнал відправлено. Очікуйте на зв'язок! ✍️", reply_markup=back_inline_keyboard)
 
 async def process_manager(cb: types.CallbackQuery, state: FSMContext):
+    logging.info(f"CALLBACK RECEIVED: topic_manager | user={cb.from_user.id}")
     await state.clear()
     await safe_cb_answer_and_edit(cb, f"Номер менеджера: {MY_PHONE_NUMBER}\nЧекаємо на дзвінок! 📞", reply_markup=back_inline_keyboard)
 
 async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
+    logging.info(f"CALLBACK RECEIVED: end_chat | user={cb.from_user.id}")
     await state.clear()
     if cb.message:
         welcomed_business_users.discard(cb.message.chat.id)
@@ -306,6 +316,7 @@ async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
 dp.business_message.register(handle_business_message)
 dp.message.register(send_welcome, F.chat.type == "private", ~F.business_connection_id)
 
+# Реєстрація callback_query для звичайних та бізнес чатів
 dp.callback_query.register(process_yes, F.data == "yes_start")
 dp.callback_query.register(process_continue, F.data == "continue_flow")
 dp.callback_query.register(process_bot, F.data == "topic_bot")
