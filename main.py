@@ -13,7 +13,7 @@ from bybit_service import get_all_usdt_tickers, get_coin_full_analysis
 logging.basicConfig(level=logging.INFO)
 
 # =========================================================
-# ТВОИ ДАННЫЕ
+# ДАННЫЕ
 # =========================================================
 TOKEN = os.getenv("BOT_TOKEN", "8957978373:AAFLVegJcAi8Cuq3SqMmXk9Q4SOSJ8TgzsY")
 MY_CHAT_ID = 8980459481
@@ -43,7 +43,6 @@ start_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# В главное меню аккуратно добавлена первою кнопка Mini App Сканера
 topics_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="📈 Трейдинг Сканер (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL))],
@@ -136,6 +135,8 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
 # =========================================================
 
 async def send_welcome(message: types.Message, state: FSMContext):
+    """Обслуговує прямі повідомлення в особисті повідомлення бота"""
+    logging.info(f"DIRECT MESSAGE | chat={message.chat.id} user={message.from_user.id if message.from_user else 'None'} text={message.text}")
     try:
         current_state = await state.get_state()
         if current_state == AuthState.waiting_for_key.state:
@@ -163,8 +164,12 @@ async def send_welcome(message: types.Message, state: FSMContext):
         logging.error(f"Помилка в send_welcome: {e}")
 
 async def handle_business_message(message: types.Message, state: FSMContext):
+    """Обслуговує вхідні та вихідні повідомлення через Telegram Business"""
+    user_id = message.from_user.id if message.from_user else 'None'
+    biz_id = getattr(message, 'business_connection_id', None)
+    logging.info(f"BUSINESS MESSAGE RECEIVED | chat={message.chat.id} user={user_id} biz_id={biz_id} text={message.text}")
+
     try:
-        biz_id = getattr(message, 'business_connection_id', None)
         clean_text = message.text.strip().lower() if message.text else ""
         is_owner = (message.from_user and message.from_user.id == MY_CHAT_ID) or getattr(message, 'is_outgoing', False)
 
@@ -191,7 +196,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 )
             return
 
-        # Якщо власник пише стоп-слово — завершуємо сеанс менеджера
+        # Завершення діалогу з конкретним клієнтом
         if is_owner and clean_text in ["*", "stop", "off", ".off", "/stop"]:
             welcomed_business_users.discard(message.chat.id)
             active_managers.discard(message.chat.id)
@@ -204,11 +209,11 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             )
             return
 
-        # Власник написав у чат вперше — менеджер підключився (БЕЗ ЗАКРІПЛЕННЯ)
+        # Підключення менеджера у конкретному чаті
         if is_owner and message.chat.id not in active_managers:
             active_managers.add(message.chat.id)
             try:
-                await message.delete() # Видаляємо ваше технічне повідомлення
+                await message.delete()
             except Exception:
                 pass
             
@@ -220,7 +225,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             )
             return
 
-        # Привітання для нового клієнта
+        # Привітання нового бізнес-клієнта
         if not is_owner and message.chat.id not in welcomed_business_users:
             welcomed_business_users.add(message.chat.id)
             await bot.send_message(
@@ -298,8 +303,8 @@ async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
 # РЕЄСТРАЦІЯ ХЕНДЛЕРІВ
 # =========================================================
 
-dp.message.register(send_welcome, F.text)
-dp.business_message.register(handle_business_message, F.text)
+dp.business_message.register(handle_business_message)
+dp.message.register(send_welcome, F.chat.type == "private", ~F.business_connection_id)
 
 dp.callback_query.register(process_yes, F.data == "yes_start")
 dp.callback_query.register(process_continue, F.data == "continue_flow")
@@ -323,13 +328,21 @@ async def handle_index(request):
         return web.Response(text=f"Error loading Mini App: {e}", status=500)
 
 async def handle_tickers(request):
-    tickers = await get_all_usdt_tickers()
-    return web.json_response(tickers)
+    try:
+        tickers = await get_all_usdt_tickers()
+        return web.json_response(tickers if tickers else [])
+    except Exception as e:
+        logging.error(f"Помилка отримання тікерів: {e}")
+        return web.json_response([])
 
 async def handle_analysis(request):
-    symbol = request.query.get("symbol", "BTC")
-    data = await get_coin_full_analysis(symbol)
-    return web.json_response(data if data else {})
+    try:
+        symbol = request.query.get("symbol", "BTC")
+        data = await get_coin_full_analysis(symbol)
+        return web.json_response(data if data else {})
+    except Exception as e:
+        logging.error(f"Помилка аналізу: {e}")
+        return web.json_response({})
 
 async def start_web_server():
     app = web.Application()
@@ -351,7 +364,7 @@ async def start_bot_polling():
             logging.info("Успішний запуск Polling...")
             await dp.start_polling(
                 bot, 
-                allowed_updates=["message", "business_message", "callback_query"],
+                allowed_updates=["message", "callback_query", "business_message", "edited_business_message", "business_connection"],
                 handle_signals=False
             )
         except Exception as e:
