@@ -1,12 +1,8 @@
 """
 @VadimQuantAssistantBot — Telegram Business-бот (исправленная версия).
 
-Переменные окружения (Render -> Environment):
-    BOT_TOKEN        — токен бота от @BotFather (ОБЯЗАТЕЛЬНО)
-    ACCESS_KEY       — пароль для FX-доступа (или ACCESS_KEY_HASH — sha256-хэш пароля)
-    DB_PATH          — путь к SQLite (на Render с диском: /data/bot_data.db)
-    DISCORD_LINK     — ссылка на Discord
-    PORT             — порт веб-сервера (Render задаёт сам)
+Все настройки (токен, пароль, ID, телефон, Discord) прописаны прямо в коде.
+На Render ничего добавлять не нужно. Из окружения читается только PORT.
 
 requirements.txt:
     aiogram>=3.20,<4
@@ -43,29 +39,18 @@ logger = logging.getLogger(__name__)
 # =========================================================
 # ДАННЫЕ И НАСТРОЙКИ
 # =========================================================
-TOKEN = os.environ.get("BOT_TOKEN", "").strip()
-if not TOKEN:
-    raise RuntimeError("BOT_TOKEN не задан. Добавь его в переменные окружения (Render -> Environment).")
-
+# =========================================================
+# ВСЕ ДАННЫЕ ПРОПИСАНЫ ПРЯМО В КОДЕ — переменные окружения Render не нужны.
+# (Из окружения читается только PORT, его Render задаёт сам.)
+# Позже для безопасности замени токен и пароль на новые.
+# =========================================================
+TOKEN = "8957978373:AAEv1Bpsfu2TyQVPuIFxUHXo7abVUBqSYB8"
 MY_CHAT_ID = 8980459481
 MY_PHONE_NUMBER = "+380632873008"
-DISCORD_LINK = os.environ.get("DISCORD_LINK", "https://discord.gg/your_link_here")
-
-# Пароль FX-доступа: либо ACCESS_KEY_HASH (sha256), либо ACCESS_KEY (обычный текст)
-_env_hash = os.environ.get("ACCESS_KEY_HASH", "").strip().lower()
-_env_plain = os.environ.get("ACCESS_KEY", "")
-if _env_hash:
-    ACCESS_KEY_HASH: Optional[str] = _env_hash
-elif _env_plain:
-    ACCESS_KEY_HASH = hashlib.sha256(_env_plain.encode()).hexdigest()
-else:
-    ACCESS_KEY_HASH = None
-    logger.warning("ACCESS_KEY / ACCESS_KEY_HASH не заданы — FX-вход по паролю будет недоступен.")
-
-if "your_link_here" in DISCORD_LINK:
-    logger.warning("DISCORD_LINK — заглушка. Задай реальную ссылку в переменной DISCORD_LINK.")
-
-DB_PATH = os.environ.get("DB_PATH", "bot_data.db")
+DISCORD_LINK = "https://discord.gg/your_link_here"   # заглушка — замени на свою ссылку
+ACCESS_KEY = "qwerty17"                               # пароль FX-доступа
+ACCESS_KEY_HASH = hashlib.sha256(ACCESS_KEY.encode()).hexdigest()
+DB_PATH = "bot_data.db"
 
 # Поведение, где я отошёл от буквы концепции (можно вернуть True/False):
 # Удалять ли самое первое сообщение владельца при подключении менеджера.
