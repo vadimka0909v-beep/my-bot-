@@ -6,8 +6,8 @@ from aiogram import Bot, Dispatcher, types, F
 from aiogram.types import (
     InlineKeyboardMarkup, 
     InlineKeyboardButton, 
-    ReplyKeyboardMarkup, 
-    KeyboardButton, 
+    ReplyKeyboardMarkup,
+    KeyboardButton,
     ReplyKeyboardRemove
 )
 from aiogram.fsm.context import FSMContext
@@ -31,16 +31,16 @@ dp = Dispatcher(storage=MemoryStorage())
 
 welcomed_business_users = set()
 active_managers = set()
-personal_chat_users = set()  # Список пользователей в режиме прямого общения
+personal_chat_users = set()
 
 class AuthState(StatesGroup):
     waiting_for_key = State()
 
 # =========================================================
-# КЛАВИАТУРЫ (Широкий формат)
+# КЛАВИАТУРЫ
 # =========================================================
 
-# 1. Первые кнопки при входе (в отдельные строки для ширины)
+# 1. Первые кнопки при входе
 start_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="💼    Стосовно співпраці та розробки    💼", callback_data="start_work")],
@@ -48,7 +48,7 @@ start_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# 2. Главное меню тем (Без кнопки Mini App)
+# 2. Главное меню тем
 topics_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="🤖   Бот під замовлення [🔥 Популярне]   🤖", callback_data="topic_bot")],
@@ -59,7 +59,7 @@ topics_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# Нижняя фиксированная кнопка для личного чата
+# 3. НИЖНЯЯ КНОПКА ПОД ЧАТОМ (Фиксированная)
 return_to_business_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="🏠 Повернутися до бізнес-меню")]
@@ -150,8 +150,20 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
 # =========================================================
 
 async def send_welcome(message: types.Message, state: FSMContext):
-    """Прямые сообщения в ЛС бота"""
+    """Прямой чат с ботом"""
     try:
+        # Реакция на нажатие нижней кнопки в прямом чате
+        if message.text == "🏠 Повернутися до бізнес-меню":
+            await state.clear()
+            personal_chat_users.discard(message.chat.id)
+            await message.answer("🔄 Оновлення...", reply_markup=ReplyKeyboardRemove())
+            await message.answer(
+                "🎯 <b>ГОЛОВНЕ МЕНЮ ПОСЛУГ</b>\n\nОберіть напрямок, який вас цікавить:",
+                reply_markup=topics_inline_keyboard,
+                parse_mode="HTML"
+            )
+            return
+
         current_state = await state.get_state()
         if current_state == AuthState.waiting_for_key.state:
             user_input = message.text.strip() if message.text else ""
@@ -183,7 +195,7 @@ async def send_welcome(message: types.Message, state: FSMContext):
         logging.error(f"Помилка в send_welcome: {e}")
 
 async def handle_business_message(message: types.Message, state: FSMContext):
-    """Обработка сообщений Telegram Business"""
+    """Чат Telegram Business"""
     biz_id = getattr(message, 'business_connection_id', None)
 
     try:
@@ -191,23 +203,23 @@ async def handle_business_message(message: types.Message, state: FSMContext):
         clean_text_lower = clean_text.lower()
         is_owner = (message.from_user and message.from_user.id == MY_CHAT_ID) or getattr(message, 'is_outgoing', False)
 
-        # МГНОВЕННОЕ УДАЛЕНИЕ НИЖНЕЙ КНОПКИ И ВОЗВРАТ В БИЗНЕС-МЕНЮ
+        # 1. ОБРАБОТКА НАЖАТИЯ НИЖНЕЙ КНОПКИ В БИЗНЕС-ЧАТЕ
         if not is_owner and clean_text == "🏠 Повернутися до бізнес-меню":
             personal_chat_users.discard(message.chat.id)
             await state.clear()
             
-            # 1. Отправляем скрытие клавиатуры напрямую (без business_connection_id) для удаления с экрана
+            # Удаляем нижнюю панель напрямую через пользователя (БЕЗ business_connection_id)
             try:
-                temp_msg = await bot.send_message(
+                msg_rem = await bot.send_message(
                     chat_id=message.chat.id,
                     text="🔄",
                     reply_markup=ReplyKeyboardRemove()
                 )
-                await temp_msg.delete()
+                await msg_rem.delete()
             except Exception:
                 pass
 
-            # 2. Отправляем Главное Меню с кнопками
+            # Возвращаем главное бизнес-меню
             main_menu_text = (
                 "🎯 <b>ГОЛОВНЕ МЕНЮ ПОСЛУГ</b>\n\n"
                 "Оберіть напрямок, який вас цікавить:"
@@ -221,7 +233,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             )
             return
 
-        # Проверка пароля FX
+        # 2. Проверка секретного кода
         current_state = await state.get_state()
         if not is_owner and current_state == AuthState.waiting_for_key.state:
             user_input = clean_text
@@ -244,7 +256,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 )
             return
 
-        # Отключение режима менеджера
+        # 3. Отключение режима менеджера
         if is_owner and clean_text_lower in ["*", "stop", "off", ".off", "/stop"]:
             welcomed_business_users.discard(message.chat.id)
             active_managers.discard(message.chat.id)
@@ -258,7 +270,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             )
             return
 
-        # Подключение менеджера при ответе владельца (НЕ срабатывает в личном чате)
+        # 4. Подключение менеджера при ответе владельца (Не выводится в личном режиме)
         if is_owner and message.chat.id not in active_managers:
             if message.chat.id not in personal_chat_users:
                 active_managers.add(message.chat.id)
@@ -275,7 +287,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 )
             return
 
-        # Первое приветствие клиента
+        # 5. Первое приветствие
         if not is_owner and message.chat.id not in welcomed_business_users and message.chat.id not in personal_chat_users:
             welcomed_business_users.add(message.chat.id)
             welcome_text = (
@@ -325,10 +337,11 @@ async def process_start_personal(cb: types.CallbackQuery, state: FSMContext):
         "Я прочитаю повідомлення та відповім вам за першої можливості!"
     )
     
-    # 1. Скрываем инлайн-кнопки первого сообщения
+    # 1. Скрываем верхние inline-кнопки
     await safe_cb_answer_and_edit(cb, personal_text, reply_markup=None)
 
-    # 2. Отправляем нижнюю кнопку НАПРЯМУЮ (без business_connection_id), чтобы она отобразилась внизу
+    # 2. Принудительно отправляем нижнюю кнопку НАПРЯМУЮ в чат пользователя (БЕЗ business_connection_id)
+    # Благодаря этому Telegram рисует кнопку внизу экрана в бизнес-чатах!
     try:
         await bot.send_message(
             chat_id=chat_id,
@@ -341,6 +354,8 @@ async def process_start_personal(cb: types.CallbackQuery, state: FSMContext):
 
 async def process_continue(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
+    if cb.message:
+        personal_chat_users.discard(cb.message.chat.id)
     main_menu_text = (
         "🎯 <b>ГОЛОВНЕ МЕНЮ ПОСЛУГ</b>\n\n"
         "Оберіть напрямок, який вас цікавить:"
@@ -397,7 +412,7 @@ async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
         personal_chat_users.discard(cb.message.chat.id)
     await safe_cb_answer_and_edit(cb, "Чат завершено. Якщо знадобиться допомога — просто напишіть! 👋", reply_markup=back_inline_keyboard)
 
-# Регистрация всех обработчиков
+# Регистрация
 dp.business_message.register(handle_business_message)
 dp.message.register(send_welcome, F.chat.type == "private", ~F.business_connection_id)
 
