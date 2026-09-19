@@ -1,5 +1,5 @@
 """
-@VadimQuantAssistantBot — Telegram Business-бот (исправленная версия).
+@VadimQuantAssistantBot — Telegram Business-бот (исправленная версия v2).
 
 Все настройки (токен, пароль, ID, телефон, Discord) прописаны прямо в коде.
 На Render ничего добавлять не нужно. Из окружения читается только PORT.
@@ -7,9 +7,43 @@
 requirements.txt:
     aiogram>=3.20,<4
     aiohttp
+
+=========================================================
+ЧТО ИЗМЕНЕНО В ЭТОЙ ВЕРСИИ (см. переписку):
+1. Клиент удалил переписку «для обох» в business-чате -> ловим событие
+   deleted_business_messages, сбрасываем состояние чата. Следующее
+   сообщение клиента снова станет «первым» и вызовет привітання.
+   Есть защита от того, что бот сам удаляет сообщения (не сбрасываем
+   состояние сам себе).
+2. Автоочистка «лишнього» тексту работает ТІЛЬКИ в business-чаті.
+   В особистій ЛС самого бота нічого не видаляється.
+3. «Головне меню» з режиму «Бот під замовлення», а також команди
+   менеджера (*, stop, .off, /stop) тепер ПОВНІСТЮ стирають чат і
+   показують свіжу картку (топіки / стартове привітання), а не просто
+   редагують поточну карточку.
+4. «Особисте» і «Бот під замовлення» розділені на окремі поля в БД
+   (is_personal / is_order). Команда «1» скидає діалог ТІЛЬКИ в режимі
+   «Особисте». В інших режимах «1» — звичайний текст:
+     - звичайний режим (business) -> видаляється як сміття;
+     - режим введення пароля -> рахується невірним паролем;
+     - «Бот під замовлення» -> йде власнику як частина заявки;
+     - при менеджері -> лишається в діалозі.
+   У приватній ЛС бота «1» в «Особисте» просто повертає меню, нічого
+   не стираючи.
+Додатково: «страховка» по часу (10 хв) — якщо в звичайному режимі
+(business-чат) остання картка «протухла», бот при видаленні сміттєвого
+тексту клієнта надсилає свіжу копію тієї ж картки.
+
+ВАЖЛИВО ПРО RENDER: якщо БД (bot_data.db) лежить не на постійному
+диску (Persistent Disk), Render стирає її при кожному передеплої —
+саме тому «на третій раз» бот "забував" клієнта. Підключіть постійний
+диск і вкажіть DB_PATH на нього, інакше стан буде губитися незалежно
+від цих виправлень.
+=========================================================
 """
 import os
 import re
+import time
 import asyncio
 import logging
 import sqlite3
@@ -63,6 +97,8 @@ ALLOW_CLIENT_RESET_IN_MANAGER_MODE = False
 AUTO_CLEANUP_HOURS = 47          # неактивность до полной очистки
 CLEANUP_CHECK_SECONDS = 1800     # как часто проверять (30 мин)
 OWNER_STOP_COMMANDS = {"*", "stop", "off", ".off", "/stop"}
+CARD_REFRESH_MINUTES = 10        # «страховка»: через сколько минут обновлять протухшую карточку
+SELF_DELETE_TTL_SECONDS = 300    # сколько помнить свои же удаления, чтобы не сбрасывать состояние самим себе
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
@@ -143,6 +179,12 @@ def init_db():
         # миграция старой БД
         _ensure_column(conn, "messages_history", "created_at", "created_at TEXT")
         _ensure_column(conn, "user_states", "is_awaiting_key", "is_awaiting_key INTEGER DEFAULT 0")
+        # --- новые поля (правки 3 и 4) ---
+        _ensure_column(conn, "user_states", "is_order", "is_order INTEGER DEFAULT 0")
+        _ensure_column(conn, "user_states", "last_card_key", "last_card_key TEXT")
+        _ensure_column(conn, "user_states", "last_card_text", "last_card_text TEXT")
+        _ensure_column(conn, "user_states", "last_card_msg_id", "last_card_msg_id INTEGER")
+        _ensure_column(conn, "user_states", "last_card_at", "last_card_at TEXT")
 
 
 def db_save_message(chat_id: int, msg_id: int, biz_id: Optional[str] = None):
@@ -179,9 +221,19 @@ def db_get_and_clear_history(chat_id: int):
         return []
 
 
+def db_purge_message_rows(chat_id: int):
+    """Просто очищает трекинг сообщений в БД без попытки удалить их в Telegram
+    (используется, когда сообщения уже удалены самим клиентом)."""
+    try:
+        with db() as conn:
+            conn.execute("DELETE FROM messages_history WHERE chat_id = ?", (chat_id,))
+    except Exception as e:
+        logger.error(f"db_purge_message_rows: {e}")
+
+
 def db_set_user_state(chat_id: int, is_personal: Optional[int] = None, is_welcomed: Optional[int] = None,
                       is_manager: Optional[int] = None, is_awaiting_key: Optional[int] = None,
-                      biz_id: Optional[str] = None, touch: bool = True):
+                      is_order: Optional[int] = None, biz_id: Optional[str] = None, touch: bool = True):
     try:
         with db() as conn:
             now = datetime.now().isoformat()
@@ -202,6 +254,9 @@ def db_set_user_state(chat_id: int, is_personal: Optional[int] = None, is_welcom
             if is_awaiting_key is not None:
                 updates.append("is_awaiting_key = ?")
                 params.append(is_awaiting_key)
+            if is_order is not None:
+                updates.append("is_order = ?")
+                params.append(is_order)
             if biz_id is not None:
                 updates.append("biz_connection_id = ?")
                 params.append(biz_id)
@@ -215,11 +270,31 @@ def db_set_user_state(chat_id: int, is_personal: Optional[int] = None, is_welcom
         logger.error(f"db_set_user_state: {e}")
 
 
+def db_set_last_card(chat_id: int, key: Optional[str], text: Optional[str], msg_id: Optional[int]):
+    """Запоминает последнюю показанную клиенту карточку — нужно для
+    «страховки» по времени (правило про протухшую карточку)."""
+    try:
+        with db() as conn:
+            now = datetime.now().isoformat()
+            conn.execute(
+                "INSERT OR IGNORE INTO user_states (chat_id, last_activity) VALUES (?, ?)",
+                (chat_id, now)
+            )
+            conn.execute(
+                "UPDATE user_states SET last_card_key = ?, last_card_text = ?, "
+                "last_card_msg_id = ?, last_card_at = ? WHERE chat_id = ?",
+                (key, text, msg_id, now, chat_id)
+            )
+    except Exception as e:
+        logger.error(f"db_set_last_card: {e}")
+
+
 def db_get_user_state(chat_id: int) -> dict:
     try:
         with db() as conn:
             row = conn.execute(
-                "SELECT is_personal, is_welcomed, is_manager_active, is_awaiting_key, biz_connection_id "
+                "SELECT is_personal, is_welcomed, is_manager_active, is_awaiting_key, biz_connection_id, "
+                "is_order, last_card_key, last_card_text, last_card_at "
                 "FROM user_states WHERE chat_id = ?",
                 (chat_id,)
             ).fetchone()
@@ -230,11 +305,16 @@ def db_get_user_state(chat_id: int) -> dict:
                     "is_manager": bool(row[2]),
                     "is_awaiting_key": bool(row[3]),
                     "biz_id": row[4],
+                    "is_order": bool(row[5]),
+                    "last_card_key": row[6],
+                    "last_card_text": row[7],
+                    "last_card_at": row[8],
                 }
     except Exception as e:
         logger.error(f"db_get_user_state: {e}")
     return {"is_personal": False, "is_welcomed": False, "is_manager": False,
-            "is_awaiting_key": False, "biz_id": None}
+            "is_awaiting_key": False, "biz_id": None, "is_order": False,
+            "last_card_key": None, "last_card_text": None, "last_card_at": None}
 
 
 def db_mark_welcomed_atomic(chat_id: int) -> bool:
@@ -265,6 +345,7 @@ def db_get_stale_chats(cutoff_iso: str):
                 SELECT chat_id, biz_connection_id FROM user_states
                 WHERE last_activity IS NOT NULL AND last_activity < ?
                   AND (is_personal = 1 OR is_welcomed = 1 OR is_manager_active = 1 OR is_awaiting_key = 1
+                       OR is_order = 1
                        OR EXISTS (SELECT 1 FROM messages_history h WHERE h.chat_id = user_states.chat_id))
             """, (cutoff_iso,)).fetchall()
     except Exception as e:
@@ -280,6 +361,7 @@ def db_purge_old_states(cutoff_iso: str):
                 DELETE FROM user_states
                 WHERE last_activity IS NOT NULL AND last_activity < ?
                   AND is_personal = 0 AND is_welcomed = 0 AND is_manager_active = 0 AND is_awaiting_key = 0
+                  AND is_order = 0
                   AND NOT EXISTS (SELECT 1 FROM messages_history h WHERE h.chat_id = user_states.chat_id)
             """, (cutoff_iso,))
     except Exception as e:
@@ -345,6 +427,58 @@ back_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
+# Реестр клавиатур по ключу — используется «страховкой» по времени,
+# чтобы можно было переслать актуальную клавиатуру вместе с последней картой.
+KEYBOARDS = {
+    "start": start_inline_keyboard,
+    "topics": topics_inline_keyboard,
+    "fx_menu": fx_menu_keyboard,
+    "fx_auth": fx_auth_keyboard,
+    "fx_retry": fx_retry_keyboard,
+    "discord": discord_keyboard,
+    "back": back_inline_keyboard,
+}
+
+# =========================================================
+# ЗАЩИТА ОТ СОБСТВЕННЫХ УДАЛЕНИЙ (для deleted_business_messages)
+# =========================================================
+# chat_id -> {message_id: timestamp}. Когда бот сам удаляет сообщения в
+# business-чате, они попадают сюда. Если потом прилетает событие
+# deleted_business_messages с теми же ID — значит, это не клиент стёр
+# переписку, а мы сами её почистили, и сбрасывать состояние не нужно.
+_recent_self_deletes: dict[int, dict[int, float]] = {}
+
+
+def _mark_self_deleted(chat_id: int, ids: list):
+    now = time.monotonic()
+    bucket = _recent_self_deletes.setdefault(chat_id, {})
+    for mid in ids:
+        bucket[mid] = now
+
+
+def _pop_self_deleted(chat_id: int, ids: set) -> set:
+    bucket = _recent_self_deletes.get(chat_id)
+    if not bucket:
+        return set()
+    matched = {mid for mid in ids if mid in bucket}
+    for mid in matched:
+        bucket.pop(mid, None)
+    if not bucket:
+        _recent_self_deletes.pop(chat_id, None)
+    return matched
+
+
+def _prune_self_deletes():
+    now = time.monotonic()
+    for chat_id in list(_recent_self_deletes.keys()):
+        bucket = _recent_self_deletes[chat_id]
+        for mid in list(bucket.keys()):
+            if now - bucket[mid] > SELF_DELETE_TTL_SECONDS:
+                bucket.pop(mid, None)
+        if not bucket:
+            _recent_self_deletes.pop(chat_id, None)
+
+
 # =========================================================
 # ВСПОМОГАТЕЛЬНЫЕ (отправка / удаление)
 # =========================================================
@@ -363,7 +497,8 @@ async def notify_owner(text: str):
         logger.error(f"notify_owner: {e}")
 
 
-async def safe_send_and_save(chat_id: int, text: str, reply_markup=None, biz_id: Optional[str] = None):
+async def safe_send_and_save(chat_id: int, text: str, reply_markup=None, biz_id: Optional[str] = None,
+                             card_key: Optional[str] = None):
     try:
         sent = await bot.send_message(
             chat_id=chat_id,
@@ -374,6 +509,8 @@ async def safe_send_and_save(chat_id: int, text: str, reply_markup=None, biz_id:
         )
         if sent:
             db_save_message(chat_id, sent.message_id, biz_id)
+            if card_key is not None:
+                db_set_last_card(chat_id, card_key, text, sent.message_id)
         return sent
     except Exception as e:
         logger.error(f"safe_send_and_save chat={chat_id}: {type(e).__name__}: {e}")
@@ -386,8 +523,10 @@ async def _delete_ids(chat_id: int, ids: list, biz_id: Optional[str]) -> int:
     Business-чат  -> deleteBusinessMessages (у deleteMessage НЕТ business_connection_id!)
     Обычный чат   -> deleteMessages.
     Если пачка не прошла — пробуем по одному.
+    Все реально удалённые ID помечаются как "свои", чтобы событие
+    deleted_business_messages по ним не сбрасывало состояние чата.
     """
-    deleted = 0
+    deleted_ids = []
     for i in range(0, len(ids), 100):
         batch = ids[i:i + 100]
         try:
@@ -395,7 +534,7 @@ async def _delete_ids(chat_id: int, ids: list, biz_id: Optional[str]) -> int:
                 await bot.delete_business_messages(business_connection_id=biz_id, message_ids=batch)
             else:
                 await bot.delete_messages(chat_id=chat_id, message_ids=batch)
-            deleted += len(batch)
+            deleted_ids.extend(batch)
             continue
         except Exception as e:
             logger.warning(f"Пачка не удалилась (chat={chat_id}, biz={biz_id}): {type(e).__name__}: {e}. Пробую по одному.")
@@ -406,11 +545,16 @@ async def _delete_ids(chat_id: int, ids: list, biz_id: Optional[str]) -> int:
                     await bot.delete_business_messages(business_connection_id=biz_id, message_ids=[mid])
                 else:
                     await bot.delete_message(chat_id=chat_id, message_id=mid)
-                deleted += 1
+                deleted_ids.append(mid)
             except Exception as e:
                 logger.error(f"❌ НЕ удалено chat={chat_id}, msg={mid}, biz={biz_id}: {type(e).__name__}: {e}")
             await asyncio.sleep(0.05)
-    return deleted
+
+    if deleted_ids and biz_id:
+        # Только для business-чатов — только там прилетает deleted_business_messages
+        _mark_self_deleted(chat_id, deleted_ids)
+
+    return len(deleted_ids)
 
 
 async def safe_delete_message(chat_id: int, message_id: int, biz_id: Optional[str] = None) -> bool:
@@ -444,12 +588,12 @@ async def clear_all_chat_history(chat_id: int, biz_id: Optional[str] = None):
 async def send_welcome_card(chat_id: int, biz_id: Optional[str] = None):
     """Стартовая карточка. Помечает чат как welcomed, чтобы не было второй карточки."""
     db_set_user_state(chat_id, is_welcomed=1)
-    await safe_send_and_save(chat_id, WELCOME_TEXT, start_inline_keyboard, biz_id)
+    await safe_send_and_save(chat_id, WELCOME_TEXT, start_inline_keyboard, biz_id, card_key="start")
 
 
 async def full_reset(chat_id: int, biz_id: Optional[str], trigger_message_id: Optional[int] = None):
-    """Правило 2: полный сброс + очистка + новое приветствие."""
-    db_set_user_state(chat_id, is_personal=0, is_welcomed=0, is_manager=0, is_awaiting_key=0)
+    """Правило 2 (старой концепции) + правки 3/4: полный сброс + очистка + новое приветствие."""
+    db_set_user_state(chat_id, is_personal=0, is_welcomed=0, is_manager=0, is_awaiting_key=0, is_order=0)
     if trigger_message_id:
         db_save_message(chat_id, trigger_message_id, biz_id)
     await clear_all_chat_history(chat_id, biz_id)
@@ -505,16 +649,15 @@ async def forward_to_owner(message: types.Message):
 # =========================================================
 async def handle_owner_message(message: types.Message, chat_id: int, biz_id: Optional[str],
                                st: dict, lower: str):
-    # 4. Выключение менеджера
+    # 4. Выключение менеджера -> (правка 3) теперь полный сброс + свежее привітання,
+    # а не просто карточка "Діалог завершено"
     if lower in OWNER_STOP_COMMANDS:
-        db_save_message(chat_id, message.message_id, biz_id)
-        db_set_user_state(chat_id, is_welcomed=0, is_manager=0, is_personal=0, is_awaiting_key=0)
-        await safe_send_and_save(chat_id, "🔴 <b>Діалог з менеджером завершено.</b>", back_inline_keyboard, biz_id)
+        await full_reset(chat_id, biz_id, message.message_id)
         return
 
     # 5. Подключение менеджера (первое сообщение владельца)
     if not st["is_manager"] and not st["is_personal"]:
-        db_set_user_state(chat_id, is_manager=1, is_awaiting_key=0)
+        db_set_user_state(chat_id, is_manager=1, is_awaiting_key=0, is_order=0)
         if DELETE_OWNER_FIRST_MESSAGE:
             await delete_or_track(chat_id, message.message_id, biz_id)
         else:
@@ -525,15 +668,25 @@ async def handle_owner_message(message: types.Message, chat_id: int, biz_id: Opt
         return
 
     # 6. Менеджер уже в диалоге / ответ клиенту в личном режиме — не трогаем,
-    # но запоминаем, чтобы «1» и авто-очистка стёрли и сообщения владельца
+    # но запоминаем, чтобы очистка при завершении стёрла и сообщения владельца
     db_save_message(chat_id, message.message_id, biz_id)
 
 
 async def handle_client_message(message: types.Message, chat_id: int, biz_id: Optional[str],
                                 st: dict, text: str, lower: str, is_business: bool):
-    # 1. Команда «1» — полный сброс (в личке бота также /start)
-    is_reset_cmd = text == "1" or (not is_business and lower.startswith("/start"))
-    if is_reset_cmd and (ALLOW_CLIENT_RESET_IN_MANAGER_MODE or not st["is_manager"]):
+    # 1а. Команда «1» — повний скид, ТІЛЬКИ в режимі «Особисте» (Правило 4)
+    if text == "1" and st["is_personal"]:
+        if is_business:
+            await full_reset(chat_id, biz_id, message.message_id)
+        else:
+            # У приватній ЛС бота нічого не стираємо (Правило 2) — просто знову показуємо меню
+            db_set_user_state(chat_id, is_personal=0, is_order=0, is_awaiting_key=0)
+            db_save_message(chat_id, message.message_id, biz_id)
+            await safe_send_and_save(chat_id, WELCOME_TEXT, start_inline_keyboard, biz_id, card_key="start")
+        return
+
+    # 1б. /start у приватній ЛС бота — як і раніше, повний скид (крім режиму менеджера)
+    if not is_business and lower.startswith("/start") and not st["is_manager"]:
         await full_reset(chat_id, biz_id, message.message_id)
         return
 
@@ -546,19 +699,19 @@ async def handle_client_message(message: types.Message, chat_id: int, biz_id: Op
             await safe_send_and_save(
                 chat_id,
                 "🎉 <b>ДОСТУП ПІДТВЕРДЖЕНО!</b>\nПерсональне посилання активовано:",
-                discord_keyboard, biz_id
+                discord_keyboard, biz_id, card_key="discord"
             )
         else:
             # флаг остаётся — попытки бесконечные (Правило 9)
             await safe_send_and_save(
                 chat_id,
                 "❌ <b>ПОМИЛКА ДОСТУПУ</b>\nНевірний пароль. Спробуйте ще раз:",
-                fx_retry_keyboard, biz_id
+                fx_retry_keyboard, biz_id, card_key="fx_retry"
             )
         return
 
-    # 3. Личный чат / приём ТЗ — пересылаем владельцу
-    if st["is_personal"]:
+    # 3. Особистий чат / приём ТЗ («Бот під замовлення») — пересилаємо власнику (Правило 4)
+    if st["is_personal"] or st["is_order"]:
         db_save_message(chat_id, message.message_id, biz_id)
         await forward_to_owner(message)
         return
@@ -571,11 +724,29 @@ async def handle_client_message(message: types.Message, chat_id: int, biz_id: Op
     # 5. Первое сообщение — приветствие (атомарно)
     if db_mark_welcomed_atomic(chat_id):
         db_save_message(chat_id, message.message_id, biz_id)
-        await safe_send_and_save(chat_id, WELCOME_TEXT, start_inline_keyboard, biz_id)
+        await safe_send_and_save(chat_id, WELCOME_TEXT, start_inline_keyboard, biz_id, card_key="start")
         return
 
-    # 6. Всё остальное — удаляем
+    # 6. Всё остальное — чистим ТІЛЬКИ в business-чаті (Правило 2)
+    if not is_business:
+        db_save_message(chat_id, message.message_id, biz_id)
+        return
+
     await delete_or_track(chat_id, message.message_id, biz_id)
+
+    # «Страховка» по времени: протухшую (>10 мин) карточку обновляем свежей копией.
+    # В личном режиме и при менеджере сюда мы вообще не попадаем, так что
+    # ограничение выполняется само собой.
+    if st["last_card_at"]:
+        try:
+            last_dt = datetime.fromisoformat(st["last_card_at"])
+        except ValueError:
+            last_dt = None
+        if last_dt and (datetime.now() - last_dt) > timedelta(minutes=CARD_REFRESH_MINUTES):
+            key_to_use = st["last_card_key"] or "start"
+            kb = KEYBOARDS.get(key_to_use)
+            text_to_send = st["last_card_text"] or WELCOME_TEXT
+            await safe_send_and_save(chat_id, text_to_send, kb, biz_id, card_key=key_to_use)
 
 
 async def handle_message(message: types.Message, is_business: bool):
@@ -617,6 +788,29 @@ async def on_private_message(message: types.Message):
     await handle_message(message, is_business=False)
 
 
+@dp.deleted_business_messages()
+async def on_deleted_business_messages(deletion: types.BusinessMessagesDeleted):
+    """Правило 1: клиент удалил переписку «для обох» в business-чате.
+    Сбрасываем состояние чата, чтобы следующее сообщение снова стало «первым»
+    и вызвало привітання. Если это удаление — наше собственное (бот сам
+    чистил сообщения), состояние НЕ сбрасываем."""
+    chat_id = deletion.chat.id
+    biz_id = deletion.business_connection_id
+    ids = set(deletion.message_ids or [])
+    if not ids:
+        return
+
+    self_deleted = _pop_self_deleted(chat_id, ids)
+    if ids <= self_deleted:
+        # Это мы сами удалили эти сообщения — ничего не сбрасываем
+        return
+
+    logger.info(f"🗑️ Клієнт видалив листування (для обох): chat={chat_id}, ids={ids - self_deleted}")
+    db_set_user_state(chat_id, is_personal=0, is_order=0, is_welcomed=0, is_manager=0,
+                      is_awaiting_key=0, touch=False)
+    db_purge_message_rows(chat_id)
+
+
 # =========================================================
 # ОБРАБОТЧИКИ КНОПОК
 # =========================================================
@@ -636,7 +830,7 @@ async def answer_cb(cb: types.CallbackQuery):
         pass
 
 
-async def edit_card(cb: types.CallbackQuery, text: str, reply_markup=None):
+async def edit_card(cb: types.CallbackQuery, text: str, reply_markup=None, card_key: Optional[str] = None):
     """Редактирует карточку, при неудаче отправляет новую."""
     await answer_cb(cb)
     msg = cb.message
@@ -653,17 +847,19 @@ async def edit_card(cb: types.CallbackQuery, text: str, reply_markup=None):
             parse_mode="HTML"
         )
         db_save_message(chat_id, msg.message_id, biz_id)
+        if card_key is not None:
+            db_set_last_card(chat_id, card_key, text, msg.message_id)
     except Exception as e:
         if "message is not modified" in str(e).lower():
             return
         logger.error(f"Ошибка редактирования chat={chat_id}: {type(e).__name__}: {e}")
-        await safe_send_and_save(chat_id, text, reply_markup, biz_id)
+        await safe_send_and_save(chat_id, text, reply_markup, biz_id, card_key=card_key)
 
 
 async def process_start_work(cb: types.CallbackQuery):
     chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_personal=0, is_awaiting_key=0)
-    await edit_card(cb, MAIN_MENU_TEXT, topics_inline_keyboard)
+    db_set_user_state(chat_id, is_personal=0, is_order=0, is_awaiting_key=0)
+    await edit_card(cb, MAIN_MENU_TEXT, topics_inline_keyboard, card_key="topics")
 
 
 async def process_start_personal(cb: types.CallbackQuery):
@@ -677,80 +873,93 @@ async def process_start_personal(cb: types.CallbackQuery):
         f"ℹ️ <i>Користувач відкрив особисті повідомлення, але ще нічого не написав.</i>"
     )
 
-    db_set_user_state(chat_id, is_personal=1, is_welcomed=1, is_manager=0, is_awaiting_key=0, biz_id=biz_id)
+    db_set_user_state(chat_id, is_personal=1, is_welcomed=1, is_manager=0, is_awaiting_key=0,
+                      is_order=0, biz_id=biz_id)
     await clear_all_chat_history(chat_id, biz_id)
     await safe_send_and_save(chat_id, PERSONAL_CHAT_TEXT, None, biz_id)
 
 
 async def process_back_to_welcome(cb: types.CallbackQuery):
     chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_personal=0, is_awaiting_key=0)   # is_welcomed НЕ сбрасываем
-    await edit_card(cb, WELCOME_TEXT, start_inline_keyboard)
+    db_set_user_state(chat_id, is_personal=0, is_order=0, is_awaiting_key=0)   # is_welcomed НЕ сбрасываем
+    await edit_card(cb, WELCOME_TEXT, start_inline_keyboard, card_key="start")
 
 
 async def process_continue(cb: types.CallbackQuery):
-    chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_personal=0, is_awaiting_key=0)
-    await edit_card(cb, MAIN_MENU_TEXT, topics_inline_keyboard)
+    chat_id, biz_id = cb_ctx(cb)
+    st = db_get_user_state(chat_id)
+
+    if st["is_order"]:
+        # Правило 3: выход из «Бот під замовлення» через «Головне меню» —
+        # полная очистка и свежая карточка главного меню
+        await answer_cb(cb)
+        db_set_user_state(chat_id, is_personal=0, is_order=0, is_awaiting_key=0)
+        await clear_all_chat_history(chat_id, biz_id)
+        await safe_send_and_save(chat_id, MAIN_MENU_TEXT, topics_inline_keyboard, biz_id, card_key="topics")
+        return
+
+    db_set_user_state(chat_id, is_personal=0, is_order=0, is_awaiting_key=0)
+    await edit_card(cb, MAIN_MENU_TEXT, topics_inline_keyboard, card_key="topics")
 
 
 async def process_bot(cb: types.CallbackQuery):
     chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_personal=1, is_awaiting_key=0)
+    # Правка 4: «Бот під замовлення» — отдельный режим is_order (не is_personal)
+    db_set_user_state(chat_id, is_personal=0, is_order=1, is_awaiting_key=0)
     await edit_card(
         cb,
         "Супер! 🎯 Напишіть ваше запитання щодо розробки бота нижче:",
-        back_inline_keyboard
+        back_inline_keyboard, card_key="back"
     )
 
 
 async def process_fx(cb: types.CallbackQuery):
     chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_awaiting_key=0)
-    await edit_card(cb, "📊 Закрита інфраструктура FX Funded.\nОберіть дію:", fx_menu_keyboard)
+    db_set_user_state(chat_id, is_awaiting_key=0, is_order=0)
+    await edit_card(cb, "📊 Закрита інфраструктура FX Funded.\nОберіть дію:", fx_menu_keyboard, card_key="fx_menu")
 
 
 async def process_fx_request(cb: types.CallbackQuery):
     chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_awaiting_key=0)
+    db_set_user_state(chat_id, is_awaiting_key=0, is_order=0)
     safe_name, username = format_user_info(cb.from_user)
     await notify_owner(f"🚨 <b>Заявка на сервер FX!</b>\nВід: {escape(username)} ({safe_name})")
-    await edit_card(cb, "✅ Заявку подано! Очікуйте на відповідь менеджера.", back_inline_keyboard)
+    await edit_card(cb, "✅ Заявку подано! Очікуйте на відповідь менеджера.", back_inline_keyboard, card_key="back")
 
 
 async def process_fx_direct_login(cb: types.CallbackQuery):
     chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_awaiting_key=1)
+    db_set_user_state(chat_id, is_awaiting_key=1, is_order=0)
     await edit_card(
         cb,
         "🔒 <b>АВТОРИЗАЦІЯ ДОСТУПУ</b>\nВведіть секретний пароль для доступу до системи:",
-        fx_auth_keyboard
+        fx_auth_keyboard, card_key="fx_auth"
     )
 
 
 async def process_direct_chat(cb: types.CallbackQuery):
     chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_awaiting_key=0)
+    db_set_user_state(chat_id, is_awaiting_key=0, is_order=0)
     safe_name, username = format_user_info(cb.from_user)
     await notify_owner(
         f"🚨 <b>Виклик у чат!</b>\nКористувач: {escape(username)} ({safe_name}) кличе на зв'язок!"
     )
-    await edit_card(cb, "Чудово! Сигнал відправлено. Очікуйте на зв'язок! ✍️", back_inline_keyboard)
+    await edit_card(cb, "Чудово! Сигнал відправлено. Очікуйте на зв'язок! ✍️", back_inline_keyboard, card_key="back")
 
 
 async def process_manager(cb: types.CallbackQuery):
     chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_awaiting_key=0)
+    db_set_user_state(chat_id, is_awaiting_key=0, is_order=0)
     await edit_card(
-        cb, f"Номер менеджера: {MY_PHONE_NUMBER}\nЧекаємо на дзвінок! 📞", back_inline_keyboard
+        cb, f"Номер менеджера: {MY_PHONE_NUMBER}\nЧекаємо на дзвінок! 📞", back_inline_keyboard, card_key="back"
     )
 
 
 async def process_end_chat(cb: types.CallbackQuery):
     chat_id, _ = cb_ctx(cb)
-    db_set_user_state(chat_id, is_welcomed=0, is_manager=0, is_personal=0, is_awaiting_key=0)
+    db_set_user_state(chat_id, is_welcomed=0, is_manager=0, is_personal=0, is_awaiting_key=0, is_order=0)
     await edit_card(
-        cb, "Чат завершено. Якщо знадобиться допомога — просто напишіть! 👋", back_inline_keyboard
+        cb, "Чат завершено. Якщо знадобиться допомога — просто напишіть! 👋", back_inline_keyboard, card_key="back"
     )
 
 
@@ -793,9 +1002,10 @@ async def auto_cleanup_task():
             for chat_id, biz_id in db_get_stale_chats(cutoff):
                 logger.info(f"Авто-очистка чата {chat_id}")
                 db_set_user_state(chat_id, is_personal=0, is_welcomed=0, is_manager=0,
-                                  is_awaiting_key=0, touch=False)
+                                  is_awaiting_key=0, is_order=0, touch=False)
                 await clear_all_chat_history(chat_id, biz_id)
             db_purge_old_states((datetime.now() - timedelta(days=30)).isoformat())
+            _prune_self_deletes()
         except asyncio.CancelledError:
             raise
         except Exception:
