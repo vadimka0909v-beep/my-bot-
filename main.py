@@ -3,7 +3,13 @@ import asyncio
 import logging
 from html import escape
 from aiogram import Bot, Dispatcher, types, F
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from aiogram.types import (
+    InlineKeyboardMarkup, 
+    InlineKeyboardButton, 
+    ReplyKeyboardMarkup, 
+    KeyboardButton, 
+    ReplyKeyboardRemove
+)
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -13,63 +19,58 @@ from bybit_service import get_all_usdt_tickers, get_coin_full_analysis
 logging.basicConfig(level=logging.INFO)
 
 # =========================================================
-# ДАННЫЕ
+# ДАННЫЕ И НАСТРОЙКИ
 # =========================================================
 TOKEN = os.getenv("BOT_TOKEN", "8957978373:AAFLVegJcAi8Cuq3SOSJ8TgzsY")
 MY_CHAT_ID = 8980459481
 MY_PHONE_NUMBER = "+380632873008"
 DISCORD_LINK = "https://discord.gg/your_link_here"
-WEBAPP_URL = os.getenv("RENDER_EXTERNAL_URL", "https://holost-v.onrender.com")
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
 
 welcomed_business_users = set()
 active_managers = set()
+personal_chat_users = set()  # Список пользователей в режиме прямого общения
 
 class AuthState(StatesGroup):
     waiting_for_key = State()
 
 # =========================================================
-# КЛАВІАТУРИ (UKRAINIAN)
+# КЛАВИАТУРЫ (Широкие плашки)
 # =========================================================
 
+# 1. Первое меню (Каждая кнопка в отдельном ряду для максимальной ширины)
 start_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
-        [
-            InlineKeyboardButton(text="🟢 Так", callback_data="yes_start"),
-            InlineKeyboardButton(text="🟢 Тааак 😏", callback_data="yes_start")
-        ]
+        [InlineKeyboardButton(text="💼    Стосовно співпраці та розробки    💼", callback_data="start_work")],
+        [InlineKeyboardButton(text="💬    Написати особисте повідомлення    💬", callback_data="start_personal")]
     ]
 )
 
-# Для обычного бота (поддерживает WebApp)
+# 2. Главное меню тем (Без кнопки Mini App, широкие кнопки)
 topics_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
-        [InlineKeyboardButton(text="📈 Трейдинг Сканер (Mini App)", web_app=WebAppInfo(url=WEBAPP_URL))],
-        [InlineKeyboardButton(text="🤖 Бот під замовлення [🔥 Популярне]", callback_data="topic_bot")],
-        [InlineKeyboardButton(text="📊 Сервер FX Funded [🟢 Онлайн]", callback_data="topic_fx")],
-        [InlineKeyboardButton(text="💬 Прямий зв'язок [⚡️ Швидка відповідь]", callback_data="topic_direct")],
-        [InlineKeyboardButton(text="📞 Зв'язок з менеджером [⏳ Очікування]", callback_data="topic_manager")],
-        [InlineKeyboardButton(text="❌ Завершити діалог", callback_data="end_chat")]
+        [InlineKeyboardButton(text="🤖   Бот під замовлення [🔥 Популярне]   🤖", callback_data="topic_bot")],
+        [InlineKeyboardButton(text="📊   Сервер FX Funded [🟢 Онлайн]   📊", callback_data="topic_fx")],
+        [InlineKeyboardButton(text="💬   Прямий зв'язок [⚡️ Швидка відповідь]   💬", callback_data="topic_direct")],
+        [InlineKeyboardButton(text="📞   Зв'язок з менеджером [⏳ Очікування]   📞", callback_data="topic_manager")],
+        [InlineKeyboardButton(text="❌   Завершити діалог   ❌", callback_data="end_chat")]
     ]
 )
 
-# Для Telegram Business (без WebApp, чтобы Telegram не выдавал BUTTON_TYPE_INVALID)
-topics_business_keyboard = InlineKeyboardMarkup(
-    inline_keyboard=[
-        [InlineKeyboardButton(text="📈 Трейдинг Сканер (Открыть)", url=WEBAPP_URL)],
-        [InlineKeyboardButton(text="🤖 Бот під замовлення [🔥 Популярне]", callback_data="topic_bot")],
-        [InlineKeyboardButton(text="📊 Сервер FX Funded [🟢 Онлайн]", callback_data="topic_fx")],
-        [InlineKeyboardButton(text="💬 Прямий зв'язок [⚡️ Швидка відповідь]", callback_data="topic_direct")],
-        [InlineKeyboardButton(text="📞 Зв'язок з менеджером [⏳ Очікування]", callback_data="topic_manager")],
-        [InlineKeyboardButton(text="❌ Завершити діалог", callback_data="end_chat")]
-    ]
+# Постоянная нижняя кнопка для возврата в бизнес-меню из личного чата
+return_to_business_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="🏠 Повернутися до бізнес-меню")]
+    ],
+    resize_keyboard=True,
+    is_persistent=True
 )
 
 fx_menu_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
-        [InlineKeyboardButton(text="⚡️ Цікавит доступ до сервера", callback_data="fx_request")],
+        [InlineKeyboardButton(text="⚡️ Цікавить доступ до сервера", callback_data="fx_request")],
         [InlineKeyboardButton(text="🗝 Прямий вхід", callback_data="fx_direct_login")],
         [InlineKeyboardButton(text="🏠 Головне меню", callback_data="continue_flow")]
     ]
@@ -104,7 +105,7 @@ back_inline_keyboard = InlineKeyboardMarkup(
 )
 
 # =========================================================
-# БЕЗПЕЧНЕ РЕДАГУВАННЯ (З ПІДДЕРЖКОЮ TELEGRAM BUSINESS)
+# ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 # =========================================================
 
 async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_markup=None):
@@ -118,10 +119,6 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
 
     biz_id = getattr(cb, 'business_connection_id', None) or getattr(cb.message, 'business_connection_id', None)
     chat_id = cb.message.chat.id
-
-    # Выбираем безопасную клавиатуру для бизнеса
-    if biz_id and reply_markup == topics_inline_keyboard:
-        reply_markup = topics_business_keyboard
 
     try:
         if biz_id:
@@ -149,12 +146,11 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
             logging.error(f"Критична помилка відправки: {err}")
 
 # =========================================================
-# ХЕНДЛЕРИ ПОВІДОМЛЕНЬ
+# ХЕНДЛЕРЫ СООБЩЕНИЙ
 # =========================================================
 
 async def send_welcome(message: types.Message, state: FSMContext):
-    """Обслуговує прямі повідомлення в особисті повідомлення бота"""
-    logging.info(f"DIRECT MESSAGE | chat={message.chat.id} user={message.from_user.id if message.from_user else 'None'} text={message.text}")
+    """Прямые сообщения в ЛС бота"""
     try:
         current_state = await state.get_state()
         if current_state == AuthState.waiting_for_key.state:
@@ -174,27 +170,58 @@ async def send_welcome(message: types.Message, state: FSMContext):
                 )
             return
 
-        await message.answer(
-            "Вітаю! 👋 Бажаєте поспілкуватися?", 
-            reply_markup=start_inline_keyboard
+        welcome_text = (
+            "─── <b>ОФІЦІЙНИЙ ЧАТ</b> ───\n\n"
+            "👋 <b>Вітаю! Мене звати Vadim.</b>\n\n"
+            "Оберіть формат нашого спілкування:\n"
+            "вас цікавить співпраця щодо IT-розробки,\n"
+            "чи ви бажаєте написати мені особисто?\n\n"
+            "⬇️ <b>Оберіть варіант нижче:</b> ⬇️"
         )
+        await message.answer(welcome_text, reply_markup=start_inline_keyboard, parse_mode="HTML")
     except Exception as e:
         logging.error(f"Помилка в send_welcome: {e}")
 
 async def handle_business_message(message: types.Message, state: FSMContext):
-    """Обслуговує вхідні та вихідні повідомлення через Telegram Business"""
-    user_id = message.from_user.id if message.from_user else 'None'
+    """Обработка сообщений Telegram Business"""
     biz_id = getattr(message, 'business_connection_id', None)
-    logging.info(f"BUSINESS MESSAGE RECEIVED | chat={message.chat.id} user={user_id} biz_id={biz_id} text={message.text}")
 
     try:
-        clean_text = message.text.strip().lower() if message.text else ""
+        clean_text = message.text.strip() if message.text else ""
+        clean_text_lower = clean_text.lower()
         is_owner = (message.from_user and message.from_user.id == MY_CHAT_ID) or getattr(message, 'is_outgoing', False)
 
-        # Перевірка пароля в бізнес-чаті
+        # Обработка нажатия нижней кнопки "Повернутися до бізнес-меню"
+        if not is_owner and clean_text == "🏠 Повернутися до бізнес-меню":
+            personal_chat_users.discard(message.chat.id)
+            await state.clear()
+            
+            # Убираем нижнюю клавиатуру и отправляем Главное меню
+            await bot.send_message(
+                chat_id=message.chat.id,
+                text="<b>Повернення до бізнес-меню...</b>",
+                reply_markup=ReplyKeyboardRemove(),
+                business_connection_id=biz_id,
+                parse_mode="HTML"
+            )
+            
+            main_menu_text = (
+                "🎯 <b>ГОЛОВНЕ МЕНЮ ПОСЛУГ</b>\n\n"
+                "Оберіть напрямок, який вас цікавить:"
+            )
+            await bot.send_message(
+                chat_id=message.chat.id,
+                text=main_menu_text,
+                reply_markup=topics_inline_keyboard,
+                business_connection_id=biz_id,
+                parse_mode="HTML"
+            )
+            return
+
+        # Проверка пароля FX
         current_state = await state.get_state()
         if not is_owner and current_state == AuthState.waiting_for_key.state:
-            user_input = message.text.strip() if message.text else ""
+            user_input = clean_text
             await state.clear()
             if user_input.lower() == "qwerty17":
                 await bot.send_message(
@@ -214,10 +241,11 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 )
             return
 
-        # Завершення діалогу з конкретним клієнтом
-        if is_owner and clean_text in ["*", "stop", "off", ".off", "/stop"]:
+        # Отключение режима менеджера звездочкой/командой
+        if is_owner and clean_text_lower in ["*", "stop", "off", ".off", "/stop"]:
             welcomed_business_users.discard(message.chat.id)
             active_managers.discard(message.chat.id)
+            personal_chat_users.discard(message.chat.id)
             await bot.send_message(
                 chat_id=message.chat.id,
                 text="🔴 <b>Діалог з менеджером завершено.</b>",
@@ -227,28 +255,37 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             )
             return
 
-        # Підключення менеджера у конкретному чаті
+        # Подключение менеджера при ответе владельца (ТОЛЬКО если чат НЕ в личном режиме)
         if is_owner and message.chat.id not in active_managers:
-            active_managers.add(message.chat.id)
-            try:
-                await message.delete()
-            except Exception:
-                pass
-            
-            await bot.send_message(
-                chat_id=message.chat.id,
-                text="🟢 <b>Менеджер підключився до діалогу та на зв'язку!</b>",
-                parse_mode="HTML",
-                business_connection_id=biz_id
-            )
+            if message.chat.id not in personal_chat_users:
+                active_managers.add(message.chat.id)
+                try:
+                    await message.delete()
+                except Exception:
+                    pass
+                
+                await bot.send_message(
+                    chat_id=message.chat.id,
+                    text="🟢 <b>Менеджер підключився до діалогу та на зв'язку!</b>",
+                    parse_mode="HTML",
+                    business_connection_id=biz_id
+                )
             return
 
-        # Привітання нового бізнес-клієнта (или если чат был сброшен)
-        if not is_owner and message.chat.id not in welcomed_business_users:
+        # Первое приветствие клиента
+        if not is_owner and message.chat.id not in welcomed_business_users and message.chat.id not in personal_chat_users:
             welcomed_business_users.add(message.chat.id)
+            welcome_text = (
+                "─── <b>ОФІЦІЙНИЙ ЧАТ</b> ───\n\n"
+                "👋 <b>Вітаю! Мене звати Vadim.</b>\n\n"
+                "Оберіть формат нашого спілкування:\n"
+                "вас цікавить співпраця щодо IT-розробки,\n"
+                "чи ви бажаєте написати мені особисто?\n\n"
+                "⬇️ <b>Оберіть варіант нижче:</b> ⬇️"
+            )
             await bot.send_message(
                 chat_id=message.chat.id,
-                text="Вітаю! 👋 Бажаєте поспілкуватися?",
+                text=welcome_text,
                 reply_markup=start_inline_keyboard,
                 business_connection_id=biz_id,
                 parse_mode="HTML"
@@ -257,31 +294,69 @@ async def handle_business_message(message: types.Message, state: FSMContext):
         logging.error(f"Помилка в handle_business_message: {e}")
 
 # =========================================================
-# ОБРОБКА КНОПОК (CALLBACK)
+# ОБРАБОТЧИКИ КНОПОК (CALLBACKS)
 # =========================================================
 
-async def process_yes(cb: types.CallbackQuery, state: FSMContext):
-    logging.info(f"CALLBACK RECEIVED: yes_start | user={cb.from_user.id}")
+# Выбор "Стосовно співпраці" -> Переход в Главное Меню
+async def process_start_work(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
-    await safe_cb_answer_and_edit(cb, "Чудово! 😎 Що саме вас цікавить?", reply_markup=topics_inline_keyboard)
+    if cb.message:
+        personal_chat_users.discard(cb.message.chat.id)
+        
+    main_menu_text = (
+        "🎯 <b>ГОЛОВНЕ МЕНЮ ПОСЛУГ</b>\n\n"
+        "Оберіть напрямок, який вас цікавить:"
+    )
+    await safe_cb_answer_and_edit(cb, main_menu_text, reply_markup=topics_inline_keyboard)
+
+# Выбор "Особисте повідомлення" -> Включение личного режима + Кнопка возврата внизу
+async def process_start_personal(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    biz_id = getattr(cb, 'business_connection_id', None) or (cb.message and getattr(cb.message, 'business_connection_id', None))
+    chat_id = cb.message.chat.id if cb.message else cb.from_user.id
+    
+    personal_chat_users.add(chat_id)
+    welcomed_business_users.discard(chat_id)
+    active_managers.discard(chat_id)
+
+    personal_text = (
+        "✍️ <b>ОСОБИСТИЙ ЧАТ ВІДКРИТО</b>\n\n"
+        "Опишіть ваше запитання або тему нижче.\n"
+        "Я прочитаю повідомлення та відповім вам за першої можливості!"
+    )
+    
+    # Редактируем сообщение (убираем inline-кнопки)
+    await safe_cb_answer_and_edit(cb, personal_text, reply_markup=None)
+
+    # Отправляем постоянную нижнюю кнопку для возврата
+    try:
+        await bot.send_message(
+            chat_id=chat_id,
+            text="<i>Ви у режимі прямого спілкування. Для повернення натисніть кнопку нижче:</i>",
+            reply_markup=return_to_business_keyboard,
+            business_connection_id=biz_id,
+            parse_mode="HTML"
+        )
+    except Exception as e:
+        logging.error(f"Помилка відправки reply-клавіатури: {e}")
 
 async def process_continue(cb: types.CallbackQuery, state: FSMContext):
-    logging.info(f"CALLBACK RECEIVED: continue_flow | user={cb.from_user.id}")
     await state.clear()
-    await safe_cb_answer_and_edit(cb, "Чудово! 😎 Що саме вас цікавить?", reply_markup=topics_inline_keyboard)
+    main_menu_text = (
+        "🎯 <b>ГОЛОВНЕ МЕНЮ ПОСЛУГ</b>\n\n"
+        "Оберіть напрямок, який вас цікавить:"
+    )
+    await safe_cb_answer_and_edit(cb, main_menu_text, reply_markup=topics_inline_keyboard)
 
 async def process_bot(cb: types.CallbackQuery, state: FSMContext):
-    logging.info(f"CALLBACK RECEIVED: topic_bot | user={cb.from_user.id}")
     await state.clear()
     await safe_cb_answer_and_edit(cb, "Супер! 🎯 Напишіть ваше запитання щодо розробки бота нижче:", reply_markup=back_inline_keyboard)
 
 async def process_fx(cb: types.CallbackQuery, state: FSMContext):
-    logging.info(f"CALLBACK RECEIVED: topic_fx | user={cb.from_user.id}")
     await state.clear()
     await safe_cb_answer_and_edit(cb, "📊 Закрита інфраструктура FX Funded.\nОберіть дію:", reply_markup=fx_menu_keyboard)
 
 async def process_fx_request(cb: types.CallbackQuery, state: FSMContext):
-    logging.info(f"CALLBACK RECEIVED: fx_request | user={cb.from_user.id}")
     await state.clear()
     user = cb.from_user
     safe_name = escape(user.full_name) if user.full_name else "Без імені"
@@ -293,7 +368,6 @@ async def process_fx_request(cb: types.CallbackQuery, state: FSMContext):
     await safe_cb_answer_and_edit(cb, "✅ Заявку подано! Очікуйте на відповідь менеджера.", reply_markup=back_inline_keyboard)
 
 async def process_fx_direct_login(cb: types.CallbackQuery, state: FSMContext):
-    logging.info(f"CALLBACK RECEIVED: fx_direct_login | user={cb.from_user.id}")
     await state.set_state(AuthState.waiting_for_key)
     await safe_cb_answer_and_edit(
         cb,
@@ -302,7 +376,6 @@ async def process_fx_direct_login(cb: types.CallbackQuery, state: FSMContext):
     )
 
 async def process_direct_chat(cb: types.CallbackQuery, state: FSMContext):
-    logging.info(f"CALLBACK RECEIVED: topic_direct | user={cb.from_user.id}")
     await state.clear()
     user = cb.from_user
     safe_name = escape(user.full_name) if user.full_name else "Без імені"
@@ -314,26 +387,23 @@ async def process_direct_chat(cb: types.CallbackQuery, state: FSMContext):
     await safe_cb_answer_and_edit(cb, "Чудово! Сигнал відправлено. Очікуйте на зв'язок! ✍️", reply_markup=back_inline_keyboard)
 
 async def process_manager(cb: types.CallbackQuery, state: FSMContext):
-    logging.info(f"CALLBACK RECEIVED: topic_manager | user={cb.from_user.id}")
     await state.clear()
     await safe_cb_answer_and_edit(cb, f"Номер менеджера: {MY_PHONE_NUMBER}\nЧекаємо на дзвінок! 📞", reply_markup=back_inline_keyboard)
 
 async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
-    logging.info(f"CALLBACK RECEIVED: end_chat | user={cb.from_user.id}")
     await state.clear()
     if cb.message:
         welcomed_business_users.discard(cb.message.chat.id)
         active_managers.discard(cb.message.chat.id)
+        personal_chat_users.discard(cb.message.chat.id)
     await safe_cb_answer_and_edit(cb, "Чат завершено. Якщо знадобиться допомога — просто напишіть! 👋", reply_markup=back_inline_keyboard)
 
-# =========================================================
-# РЕЄСТРАЦІЯ ХЕНДЛЕРІВ
-# =========================================================
-
+# Регистрация всех обработчиков
 dp.business_message.register(handle_business_message)
 dp.message.register(send_welcome, F.chat.type == "private", ~F.business_connection_id)
 
-dp.callback_query.register(process_yes, F.data == "yes_start")
+dp.callback_query.register(process_start_work, F.data == "start_work")
+dp.callback_query.register(process_start_personal, F.data == "start_personal")
 dp.callback_query.register(process_continue, F.data == "continue_flow")
 dp.callback_query.register(process_bot, F.data == "topic_bot")
 dp.callback_query.register(process_fx, F.data == "topic_fx")
@@ -344,7 +414,7 @@ dp.callback_query.register(process_manager, F.data == "topic_manager")
 dp.callback_query.register(process_end_chat, F.data == "end_chat")
 
 # =========================================================
-# ВЕБ-СЕРВЕР ТА ПОЛІНГ
+# ВЕБ-СЕРВЕР И ПОЛЛИНГ
 # =========================================================
 
 async def handle_index(request):
