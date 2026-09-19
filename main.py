@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 # =========================================================
 # ДАННЫЕ И НАСТРОЙКИ
 # =========================================================
-TOKEN = "8957978373:AAFLVegJcAi8Cuq3SOSJ8TgzsY"
+TOKEN = "8957978373:AAGFXyyFRN1JZZK49BHzFNJO0qf3kHzHark"
 MY_CHAT_ID = 8980459481
 MY_PHONE_NUMBER = "+380632873008"
 DISCORD_LINK = "https://discord.gg/your_link_here"
