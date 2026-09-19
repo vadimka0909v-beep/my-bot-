@@ -37,10 +37,10 @@ class AuthState(StatesGroup):
     waiting_for_key = State()
 
 # =========================================================
-# КЛАВИАТУРЫ (Широкие плашки)
+# КЛАВИАТУРЫ (Широкий формат)
 # =========================================================
 
-# 1. Первое меню (Каждая кнопка в отдельном ряду для максимальной ширины)
+# 1. Первые кнопки при входе (в отдельные строки для ширины)
 start_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="💼    Стосовно співпраці та розробки    💼", callback_data="start_work")],
@@ -48,7 +48,7 @@ start_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# 2. Главное меню тем (Без кнопки Mini App, широкие кнопки)
+# 2. Главное меню тем (Без кнопки Mini App)
 topics_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="🤖   Бот під замовлення [🔥 Популярне]   🤖", callback_data="topic_bot")],
@@ -59,7 +59,7 @@ topics_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# Постоянная нижняя кнопка для возврата в бизнес-меню из личного чата
+# Нижняя фиксированная кнопка для личного чата
 return_to_business_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="🏠 Повернутися до бізнес-меню")]
@@ -191,20 +191,23 @@ async def handle_business_message(message: types.Message, state: FSMContext):
         clean_text_lower = clean_text.lower()
         is_owner = (message.from_user and message.from_user.id == MY_CHAT_ID) or getattr(message, 'is_outgoing', False)
 
-        # Обработка нажатия нижней кнопки "Повернутися до бізнес-меню"
+        # МГНОВЕННОЕ УДАЛЕНИЕ НИЖНЕЙ КНОПКИ И ВОЗВРАТ В БИЗНЕС-МЕНЮ
         if not is_owner and clean_text == "🏠 Повернутися до бізнес-меню":
             personal_chat_users.discard(message.chat.id)
             await state.clear()
             
-            # Убираем нижнюю клавиатуру и отправляем Главное меню
-            await bot.send_message(
-                chat_id=message.chat.id,
-                text="<b>Повернення до бізнес-меню...</b>",
-                reply_markup=ReplyKeyboardRemove(),
-                business_connection_id=biz_id,
-                parse_mode="HTML"
-            )
-            
+            # 1. Отправляем скрытие клавиатуры напрямую (без business_connection_id) для удаления с экрана
+            try:
+                temp_msg = await bot.send_message(
+                    chat_id=message.chat.id,
+                    text="🔄",
+                    reply_markup=ReplyKeyboardRemove()
+                )
+                await temp_msg.delete()
+            except Exception:
+                pass
+
+            # 2. Отправляем Главное Меню с кнопками
             main_menu_text = (
                 "🎯 <b>ГОЛОВНЕ МЕНЮ ПОСЛУГ</b>\n\n"
                 "Оберіть напрямок, який вас цікавить:"
@@ -241,7 +244,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 )
             return
 
-        # Отключение режима менеджера звездочкой/командой
+        # Отключение режима менеджера
         if is_owner and clean_text_lower in ["*", "stop", "off", ".off", "/stop"]:
             welcomed_business_users.discard(message.chat.id)
             active_managers.discard(message.chat.id)
@@ -255,7 +258,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             )
             return
 
-        # Подключение менеджера при ответе владельца (ТОЛЬКО если чат НЕ в личном режиме)
+        # Подключение менеджера при ответе владельца (НЕ срабатывает в личном чате)
         if is_owner and message.chat.id not in active_managers:
             if message.chat.id not in personal_chat_users:
                 active_managers.add(message.chat.id)
@@ -297,7 +300,6 @@ async def handle_business_message(message: types.Message, state: FSMContext):
 # ОБРАБОТЧИКИ КНОПОК (CALLBACKS)
 # =========================================================
 
-# Выбор "Стосовно співпраці" -> Переход в Главное Меню
 async def process_start_work(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
     if cb.message:
@@ -309,10 +311,8 @@ async def process_start_work(cb: types.CallbackQuery, state: FSMContext):
     )
     await safe_cb_answer_and_edit(cb, main_menu_text, reply_markup=topics_inline_keyboard)
 
-# Выбор "Особисте повідомлення" -> Включение личного режима + Кнопка возврата внизу
 async def process_start_personal(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
-    biz_id = getattr(cb, 'business_connection_id', None) or (cb.message and getattr(cb.message, 'business_connection_id', None))
     chat_id = cb.message.chat.id if cb.message else cb.from_user.id
     
     personal_chat_users.add(chat_id)
@@ -325,20 +325,19 @@ async def process_start_personal(cb: types.CallbackQuery, state: FSMContext):
         "Я прочитаю повідомлення та відповім вам за першої можливості!"
     )
     
-    # Редактируем сообщение (убираем inline-кнопки)
+    # 1. Скрываем инлайн-кнопки первого сообщения
     await safe_cb_answer_and_edit(cb, personal_text, reply_markup=None)
 
-    # Отправляем постоянную нижнюю кнопку для возврата
+    # 2. Отправляем нижнюю кнопку НАПРЯМУЮ (без business_connection_id), чтобы она отобразилась внизу
     try:
         await bot.send_message(
             chat_id=chat_id,
-            text="<i>Ви у режимі прямого спілкування. Для повернення натисніть кнопку нижче:</i>",
+            text="👇 <i>Ви у режимі прямого спілкування. Для повернення натисніть кнопку нижче:</i>",
             reply_markup=return_to_business_keyboard,
-            business_connection_id=biz_id,
             parse_mode="HTML"
         )
     except Exception as e:
-        logging.error(f"Помилка відправки reply-клавіатури: {e}")
+        logging.error(f"Помилка відправки нижньої кнопки: {e}")
 
 async def process_continue(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
