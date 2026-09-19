@@ -45,7 +45,7 @@ class AuthState(StatesGroup):
 
 
 # =========================================================
-# ТЕКСТЫ (вынесены, чтобы не дублировать)
+# ТЕКСТЫ
 # =========================================================
 WELCOME_TEXT = (
     "─── <b>ОФІЦІЙНИЙ ЧАТ</b> ───\n\n"
@@ -106,7 +106,6 @@ init_db()
 
 
 def db_save_message(chat_id: int, msg_id: int, biz_id: str = None):
-    """Сохраняет сообщение и обновляет активность. INSERT OR REPLACE убирает дубли."""
     try:
         with get_conn() as conn:
             cursor = conn.cursor()
@@ -200,12 +199,6 @@ def db_get_user_state(chat_id: int):
 
 
 def db_mark_welcomed_atomic(chat_id: int) -> bool:
-    """
-    Атомарно помечает пользователя как welcomed.
-    Возвращает True, если пометка установлена ИМЕННО ЭТИМ вызовом
-    (т.е. приветствие нужно отправить).
-    False — если уже было welcomed=1 (приветствие отправлять НЕ нужно).
-    """
     try:
         with get_conn() as conn:
             cursor = conn.cursor()
@@ -288,20 +281,23 @@ back_inline_keyboard = InlineKeyboardMarkup(
 # ВСПОМОГАТЕЛЬНЫЕ
 # =========================================================
 async def clear_all_chat_history(chat_id: int, biz_id: str = None):
-    """Удаляет все сохранённые сообщения чата."""
     state = db_get_user_state(chat_id)
     default_biz_id = biz_id or state["biz_id"]
 
     history = db_get_and_clear_history(chat_id)
+    logger.info(f"🧹 Очистка чата {chat_id}: {len(history)} сообщений, biz={default_biz_id}")
+
     for m_id, b_id in history:
         target_biz = b_id or default_biz_id
         try:
             if target_biz:
                 await bot.delete_message(chat_id=chat_id, message_id=m_id, business_connection_id=target_biz)
+                logger.info(f"✅ Удалено (clear): chat={chat_id}, msg={m_id}, biz={target_biz}")
             else:
                 await bot.delete_message(chat_id=chat_id, message_id=m_id)
-        except Exception:
-            pass
+                logger.info(f"✅ Удалено (clear, без biz): chat={chat_id}, msg={m_id}")
+        except Exception as e:
+            logger.error(f"❌ НЕ удалено (clear) chat={chat_id}, msg={m_id}, biz={target_biz}: {type(e).__name__}: {e}")
 
 
 async def safe_send_and_save(chat_id: int, text: str, reply_markup=None, biz_id: str = None):
@@ -325,10 +321,12 @@ async def safe_delete_message(chat_id: int, message_id: int, biz_id: str = None)
     try:
         if biz_id:
             await bot.delete_message(chat_id=chat_id, message_id=message_id, business_connection_id=biz_id)
+            logger.info(f"✅ Удалено: chat={chat_id}, msg={message_id}, biz={biz_id}")
         else:
             await bot.delete_message(chat_id=chat_id, message_id=message_id)
-    except Exception:
-        pass
+            logger.info(f"✅ Удалено: chat={chat_id}, msg={message_id} (без biz)")
+    except Exception as e:
+        logger.error(f"❌ НЕ удалено chat={chat_id}, msg={message_id}, biz={biz_id}: {type(e).__name__}: {e}")
 
 
 async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_markup=None):
@@ -372,15 +370,13 @@ def format_user_info(user: types.User) -> tuple[str, str]:
 
 
 # =========================================================
-# ОБРАБОТЧИК ПРИВАТНОГО ЧАТА (личка бота)
+# ОБРАБОТЧИК ПРИВАТНОГО ЧАТА
 # =========================================================
 async def send_welcome(message: types.Message, state: FSMContext):
-    """Обычный приватный чат с ботом."""
     try:
         chat_id = message.chat.id
         clean_text = message.text.strip() if message.text else ""
 
-        # Команда "1" — полный сброс
         if clean_text == "1":
             await state.clear()
             db_set_user_state(chat_id, is_personal=0, is_welcomed=0, is_manager=0)
@@ -389,13 +385,11 @@ async def send_welcome(message: types.Message, state: FSMContext):
             await safe_send_and_save(chat_id, WELCOME_TEXT, start_inline_keyboard)
             return
 
-        # Первое приветствие — атомарно
         first_time = db_mark_welcomed_atomic(chat_id)
         if first_time:
             await safe_send_and_save(chat_id, WELCOME_TEXT, start_inline_keyboard)
             return
 
-        # Всё остальное в личке бота — удаляем
         db_save_message(chat_id, message.message_id)
         await safe_delete_message(chat_id, message.message_id)
     except Exception as e:
@@ -410,6 +404,14 @@ async def handle_business_message(message: types.Message, state: FSMContext):
     biz_id = getattr(message, 'business_connection_id', None)
     chat_id = message.chat.id
 
+    # 🔍 ЛОГ: что приходит в бизнес-чат
+    logger.info(
+        f"📥 BUSINESS: chat={chat_id}, biz={biz_id}, "
+        f"from={message.from_user.id if message.from_user else None}, "
+        f"text={message.text!r}, "
+        f"is_outgoing={getattr(message, 'is_outgoing', None)}"
+    )
+
     if biz_id:
         db_set_user_state(chat_id, biz_id=biz_id)
 
@@ -417,13 +419,10 @@ async def handle_business_message(message: types.Message, state: FSMContext):
     clean_text = message.text.strip() if message.text else ""
     clean_text_lower = clean_text.lower()
 
-    # Владелец — строго по from_user.id
     is_owner = bool(message.from_user and message.from_user.id == MY_CHAT_ID)
 
     try:
-        # -----------------------------------------------------
-        # 1. КОМАНДА "1" — ПОЛНЫЙ СБРОС (только от клиента)
-        # -----------------------------------------------------
+        # 1. КОМАНДА "1" — ПОЛНЫЙ СБРОС
         if not is_owner and clean_text == "1":
             await state.clear()
             db_set_user_state(chat_id, is_personal=0, is_welcomed=0, is_manager=0)
@@ -432,9 +431,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             await safe_send_and_save(chat_id, WELCOME_TEXT, start_inline_keyboard, biz_id)
             return
 
-        # -----------------------------------------------------
-        # 2. ЛИЧНЫЙ ЧАТ (клиент) — пересылаем владельцу
-        # -----------------------------------------------------
+        # 2. ЛИЧНЫЙ ЧАТ — пересылаем владельцу
         if not is_owner and user_state["is_personal"]:
             db_save_message(chat_id, message.message_id, biz_id)
 
@@ -450,9 +447,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 logger.error(f"Пересылка владельцу: {e}")
             return
 
-        # -----------------------------------------------------
-        # 3. ВВОД ПАРОЛЯ (FSM)
-        # -----------------------------------------------------
+        # 3. ВВОД ПАРОЛЯ
         current_state = await state.get_state()
         if not is_owner and current_state == AuthState.waiting_for_key.state:
             db_save_message(chat_id, message.message_id, biz_id)
@@ -468,7 +463,6 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                     biz_id
                 )
             else:
-                # НЕ очищаем state — можно ввести пароль снова
                 await safe_send_and_save(
                     chat_id,
                     "❌ <b>ПОМИЛКА ДОСТУПУ</b>\nНевірний пароль. Спробуйте ще раз:",
@@ -477,9 +471,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 )
             return
 
-        # -----------------------------------------------------
         # 4. ВЛАДЕЛЕЦ: ВЫКЛЮЧЕНИЕ МЕНЕДЖЕРА
-        # -----------------------------------------------------
         if is_owner and clean_text_lower in ["*", "stop", "off", ".off", "/stop"]:
             db_set_user_state(chat_id, is_welcomed=0, is_manager=0, is_personal=0)
             await safe_send_and_save(
@@ -490,9 +482,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
             )
             return
 
-        # -----------------------------------------------------
         # 5. ВЛАДЕЛЕЦ: ПОДКЛЮЧЕНИЕ МЕНЕДЖЕРА
-        # -----------------------------------------------------
         if is_owner and not user_state["is_manager"]:
             if not user_state["is_personal"]:
                 db_set_user_state(chat_id, is_manager=1)
@@ -505,15 +495,11 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 )
             return
 
-        # -----------------------------------------------------
-        # 6. ВЛАДЕЛЕЦ (уже в менеджере) — пропускаем
-        # -----------------------------------------------------
+        # 6. ВЛАДЕЛЕЦ (уже в менеджере)
         if is_owner:
             return
 
-        # -----------------------------------------------------
-        # 7. КЛИЕНТ, НЕ В ЛИЧКЕ — приветствие и авто-удаление
-        # -----------------------------------------------------
+        # 7. КЛИЕНТ — приветствие и авто-удаление
         if not user_state["is_personal"]:
             first_time = db_mark_welcomed_atomic(chat_id)
             if first_time:
@@ -521,12 +507,12 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 await safe_send_and_save(chat_id, WELCOME_TEXT, start_inline_keyboard, biz_id)
                 return
 
-            # МЕНЕДЖЕР ПОДКЛЮЧЁН — НЕ удаляем, даём диалогу идти
+            # Менеджер подключён — НЕ удаляем
             if user_state["is_manager"]:
                 db_save_message(chat_id, message.message_id, biz_id)
                 return
 
-            # Менеджер не подключён — удаляем "левое" сообщение
+            # Менеджер не подключён — удаляем
             db_save_message(chat_id, message.message_id, biz_id)
             await safe_delete_message(chat_id, message.message_id, biz_id)
             return
@@ -555,7 +541,6 @@ async def process_start_personal(cb: types.CallbackQuery, state: FSMContext):
         or user_state["biz_id"]
     )
 
-    # Сначала уведомляем владельца
     safe_name, username = format_user_info(cb.from_user)
     notify_text = (
         f"🔔 <b>КОРИСТУВАЧ ВІДКРИВ ОСОБИСТИЙ ЧАТ</b>\n\n"
@@ -567,13 +552,8 @@ async def process_start_personal(cb: types.CallbackQuery, state: FSMContext):
     except Exception as e:
         logger.error(f"Уведомление владельцу: {e}")
 
-    # Активируем режим личного чата
     db_set_user_state(chat_id, is_personal=1, is_welcomed=1, is_manager=0, biz_id=biz_id)
-
-    # Полная очистка
     await clear_all_chat_history(chat_id, biz_id)
-
-    # Отправляем карточку
     await safe_send_and_save(chat_id, PERSONAL_CHAT_TEXT, None, biz_id)
 
 
@@ -590,10 +570,8 @@ async def process_continue(cb: types.CallbackQuery, state: FSMContext):
 
 
 async def process_bot(cb: types.CallbackQuery, state: FSMContext):
-    """Кнопка «Бот під замовлення» — РАЗРЕШАЕМ ввод текста."""
     await state.clear()
     if cb.message:
-        # Разрешаем писать — пользователь ожидает отправки ТЗ
         db_set_user_state(cb.message.chat.id, is_personal=1)
     await safe_cb_answer_and_edit(
         cb,
@@ -667,6 +645,21 @@ dp.callback_query.register(process_fx_direct_login, F.data == "fx_direct_login")
 dp.callback_query.register(process_direct_chat, F.data == "topic_direct")
 dp.callback_query.register(process_manager, F.data == "topic_manager")
 dp.callback_query.register(process_end_chat, F.data == "end_chat")
+
+
+# =========================================================
+# ЛОГИРОВАНИЕ БИЗНЕС-ПОДКЛЮЧЕНИЯ
+# =========================================================
+@dp.business_connection()
+async def on_business_connection(connection: types.BusinessConnection):
+    """Логируем права бота при подключении к бизнес-аккаунту."""
+    logger.info(
+        f"🔗 BUSINESS CONNECTION: id={connection.id}, "
+        f"user_chat_id={connection.user_chat_id}, "
+        f"is_enabled={connection.is_enabled}, "
+        f"can_reply={connection.can_reply}, "
+        f"rights={connection.rights}"
+    )
 
 
 # =========================================================
