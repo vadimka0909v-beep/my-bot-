@@ -1,15 +1,10 @@
 import os
 import asyncio
 import logging
+from datetime import datetime, timedelta
 from html import escape
 from aiogram import Bot, Dispatcher, types, F
-from aiogram.types import (
-    InlineKeyboardMarkup, 
-    InlineKeyboardButton, 
-    ReplyKeyboardMarkup,
-    KeyboardButton,
-    ReplyKeyboardRemove
-)
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -19,7 +14,7 @@ from bybit_service import get_all_usdt_tickers, get_coin_full_analysis
 logging.basicConfig(level=logging.INFO)
 
 # =========================================================
-# ДАННЫЕ И НАСТРОЙКИ
+# ДАНІ ТА НАЛАШТУВАННЯ
 # =========================================================
 TOKEN = os.getenv("BOT_TOKEN", "8957978373:AAFLVegJcAi8Cuq3SOSJ8TgzsY")
 MY_CHAT_ID = 8980459481
@@ -33,14 +28,18 @@ welcomed_business_users = set()
 active_managers = set()
 personal_chat_users = set()
 
+# Сховища для повідомлень та таймерів авто-очищення
+last_bot_messages = {}
+user_history_messages = {}  # {chat_id: [(msg_id, biz_id), ...]}
+last_activity_time = {}    # {chat_id: datetime}
+
 class AuthState(StatesGroup):
     waiting_for_key = State()
 
 # =========================================================
-# КЛАВИАТУРЫ
+# КЛАВІАТУРИ
 # =========================================================
 
-# 1. Первые кнопки при входе
 start_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="💼    Стосовно співпраці та розробки    💼", callback_data="start_work")],
@@ -48,24 +47,15 @@ start_inline_keyboard = InlineKeyboardMarkup(
     ]
 )
 
-# 2. Главное меню тем
 topics_inline_keyboard = InlineKeyboardMarkup(
     inline_keyboard=[
         [InlineKeyboardButton(text="🤖   Бот під замовлення [🔥 Популярне]   🤖", callback_data="topic_bot")],
         [InlineKeyboardButton(text="📊   Сервер FX Funded [🟢 Онлайн]   📊", callback_data="topic_fx")],
         [InlineKeyboardButton(text="💬   Прямий зв'язок [⚡️ Швидка відповідь]   💬", callback_data="topic_direct")],
         [InlineKeyboardButton(text="📞   Зв'язок з менеджером [⏳ Очікування]   📞", callback_data="topic_manager")],
+        [InlineKeyboardButton(text="⬅️   Назад   ⬅️", callback_data="back_to_welcome")],
         [InlineKeyboardButton(text="❌   Завершити діалог   ❌", callback_data="end_chat")]
     ]
-)
-
-# 3. НИЖНЯЯ КНОПКА ПОД ЧАТОМ (Фиксированная)
-return_to_business_keyboard = ReplyKeyboardMarkup(
-    keyboard=[
-        [KeyboardButton(text="🏠 Повернутися до бізнес-меню")]
-    ],
-    resize_keyboard=True,
-    is_persistent=True
 )
 
 fx_menu_keyboard = InlineKeyboardMarkup(
@@ -105,8 +95,42 @@ back_inline_keyboard = InlineKeyboardMarkup(
 )
 
 # =========================================================
-# ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+# ДОПОМІЖНІ ФУНКЦІЇ ОЧИЩЕННЯ
 # =========================================================
+
+def save_user_message(chat_id: int, msg_id: int, biz_id: str = None):
+    """Зберігає ID повідомлення для майбутнього очищення"""
+    if chat_id not in user_history_messages:
+        user_history_messages[chat_id] = []
+    user_history_messages[chat_id].append((msg_id, biz_id))
+    last_activity_time[chat_id] = datetime.now()
+
+async def clear_all_chat_history(chat_id: int, biz_id: str = None):
+    """Повністю видаляє всі накопичені повідомлення у чаті"""
+    # 1. Видаляємо останнє меню бота
+    msg_id = last_bot_messages.get(chat_id)
+    if msg_id:
+        try:
+            if biz_id:
+                await bot.delete_message(chat_id=chat_id, message_id=msg_id, business_connection_id=biz_id)
+            else:
+                await bot.delete_message(chat_id=chat_id, message_id=msg_id)
+        except Exception:
+            pass
+        last_bot_messages.pop(chat_id, None)
+
+    # 2. Видаляємо всі збережені повідомлення користувача
+    history = user_history_messages.get(chat_id, [])
+    for m_id, b_id in history:
+        try:
+            target_biz = b_id or biz_id
+            if target_biz:
+                await bot.delete_message(chat_id=chat_id, message_id=m_id, business_connection_id=target_biz)
+            else:
+                await bot.delete_message(chat_id=chat_id, message_id=m_id)
+        except Exception:
+            pass
+    user_history_messages[chat_id] = []
 
 async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_markup=None):
     try:
@@ -132,54 +156,47 @@ async def safe_cb_answer_and_edit(cb: types.CallbackQuery, text: str, reply_mark
             )
         else:
             await cb.message.edit_text(text, reply_markup=reply_markup, parse_mode="HTML")
+        last_bot_messages[chat_id] = cb.message.message_id
     except Exception as e:
         logging.error(f"Помилка редагування: {e}")
         try:
-            await bot.send_message(
+            sent_msg = await bot.send_message(
                 chat_id=chat_id,
                 text=text,
                 reply_markup=reply_markup,
                 business_connection_id=biz_id,
                 parse_mode="HTML"
             )
+            if sent_msg:
+                last_bot_messages[chat_id] = sent_msg.message_id
         except Exception as err:
             logging.error(f"Критична помилка відправки: {err}")
 
 # =========================================================
-# ХЕНДЛЕРЫ СООБЩЕНИЙ
+# ХЕНДЛЕРИ СООБЩЕНИЙ
 # =========================================================
 
 async def send_welcome(message: types.Message, state: FSMContext):
-    """Прямой чат с ботом"""
+    """Прямий чат з ботом"""
     try:
-        # Реакция на нажатие нижней кнопки в прямом чате
-        if message.text == "🏠 Повернутися до бізнес-меню":
+        clean_text = message.text.strip() if message.text else ""
+
+        if clean_text == "1":
             await state.clear()
             personal_chat_users.discard(message.chat.id)
-            await message.answer("🔄 Оновлення...", reply_markup=ReplyKeyboardRemove())
-            await message.answer(
-                "🎯 <b>ГОЛОВНЕ МЕНЮ ПОСЛУГ</b>\n\nОберіть напрямок, який вас цікавить:",
-                reply_markup=topics_inline_keyboard,
-                parse_mode="HTML"
-            )
-            return
+            save_user_message(message.chat.id, message.message_id)
+            await clear_all_chat_history(message.chat.id)
 
-        current_state = await state.get_state()
-        if current_state == AuthState.waiting_for_key.state:
-            user_input = message.text.strip() if message.text else ""
-            await state.clear()
-            if user_input.lower() == "qwerty17":
-                await message.answer(
-                    "🎉 <b>ДОСТУП ПІДТВЕРДЖЕНО!</b>\nПерсональне посилання активовано:",
-                    reply_markup=discord_keyboard,
-                    parse_mode="HTML"
-                )
-            else:
-                await message.answer(
-                    "❌ <b>ПОМИЛКА ДОСТУПУ</b>\nНевірний пароль. Спробуйте ще раз:",
-                    reply_markup=fx_retry_keyboard,
-                    parse_mode="HTML"
-                )
+            welcome_text = (
+                "─── <b>ОФІЦІЙНИЙ ЧАТ</b> ───\n\n"
+                "👋 <b>Вітаю! Мене звати Vadim.</b>\n\n"
+                "Оберіть формат нашого спілкування:\n"
+                "вас цікавить співпраця щодо IT-розробки,\n"
+                "чи ви бажаєте написати мені особисто?\n\n"
+                "⬇️ <b>Оберіть варіант нижче:</b> ⬇️"
+            )
+            sent = await message.answer(welcome_text, reply_markup=start_inline_keyboard, parse_mode="HTML")
+            last_bot_messages[message.chat.id] = sent.message_id
             return
 
         welcome_text = (
@@ -190,7 +207,9 @@ async def send_welcome(message: types.Message, state: FSMContext):
             "чи ви бажаєте написати мені особисто?\n\n"
             "⬇️ <b>Оберіть варіант нижче:</b> ⬇️"
         )
-        await message.answer(welcome_text, reply_markup=start_inline_keyboard, parse_mode="HTML")
+        sent = await message.answer(welcome_text, reply_markup=start_inline_keyboard, parse_mode="HTML")
+        if sent:
+            last_bot_messages[message.chat.id] = sent.message_id
     except Exception as e:
         logging.error(f"Помилка в send_welcome: {e}")
 
@@ -203,43 +222,59 @@ async def handle_business_message(message: types.Message, state: FSMContext):
         clean_text_lower = clean_text.lower()
         is_owner = (message.from_user and message.from_user.id == MY_CHAT_ID) or getattr(message, 'is_outgoing', False)
 
-        # 1. ОБРАБОТКА НАЖАТИЯ НИЖНЕЙ КНОПКИ В БИЗНЕС-ЧАТЕ
-        if not is_owner and clean_text == "🏠 Повернутися до бізнес-меню":
+        # 1. ПОЛНЕ ОЧИЩЕННЯ ПРИ ЦИФРІ "1"
+        if not is_owner and clean_text == "1":
             personal_chat_users.discard(message.chat.id)
             await state.clear()
-            
-            # Удаляем нижнюю панель напрямую через пользователя (БЕЗ business_connection_id)
-            try:
-                msg_rem = await bot.send_message(
-                    chat_id=message.chat.id,
-                    text="🔄",
-                    reply_markup=ReplyKeyboardRemove()
-                )
-                await msg_rem.delete()
-            except Exception:
-                pass
+            save_user_message(message.chat.id, message.message_id, biz_id)
 
-            # Возвращаем главное бизнес-меню
-            main_menu_text = (
-                "🎯 <b>ГОЛОВНЕ МЕНЮ ПОСЛУГ</b>\n\n"
-                "Оберіть напрямок, який вас цікавить:"
+            await clear_all_chat_history(message.chat.id, biz_id)
+
+            welcome_text = (
+                "─── <b>ОФІЦІЙНИЙ ЧАТ</b> ───\n\n"
+                "👋 <b>Вітаю! Мене звати Vadim.</b>\n\n"
+                "Оберіть формат нашого спілкування:\n"
+                "вас цікавить співпраця щодо IT-розробки,\n"
+                "чи ви бажаєте написати мені особисто?\n\n"
+                "⬇️ <b>Оберіть варіант нижче:</b> ⬇️"
             )
-            await bot.send_message(
+            sent = await bot.send_message(
                 chat_id=message.chat.id,
-                text=main_menu_text,
-                reply_markup=topics_inline_keyboard,
+                text=welcome_text,
+                reply_markup=start_inline_keyboard,
                 business_connection_id=biz_id,
                 parse_mode="HTML"
             )
+            if sent:
+                last_bot_messages[message.chat.id] = sent.message_id
             return
 
-        # 2. Проверка секретного кода
+        # 2. ОСОБИСТИЙ ЧАТ: ДУБЛЮВАННЯ ВСІХ ТИПІВ ПОВІДОМЛЕНЬ ВАМ У БОТ
+        if not is_owner and message.chat.id in personal_chat_users:
+            save_user_message(message.chat.id, message.message_id, biz_id)
+
+            user = message.from_user
+            safe_name = escape(user.full_name) if user and user.full_name else "Без імені"
+            username = f"@{user.username}" if user and user.username else f"ID: {user.id}"
+
+            caption_text = f"📩 <b>НОВЕ ПОВІДОМЛЕННЯ В ОСОБИСТОМУ ДІАЛОЗІ</b>\n👤 <b>Від:</b> {safe_name} ({username})"
+
+            try:
+                # Пересилаємо повідомлення вам у бот
+                await bot.send_message(chat_id=MY_CHAT_ID, text=caption_text, parse_mode="HTML")
+                await bot.forward_message(chat_id=MY_CHAT_ID, from_chat_id=message.chat.id, message_id=message.message_id)
+            except Exception as e:
+                logging.error(f"Помилка дублювання повідомлення: {e}")
+            return
+
+        # 3. Перевірка секретного коду
         current_state = await state.get_state()
         if not is_owner and current_state == AuthState.waiting_for_key.state:
+            save_user_message(message.chat.id, message.message_id, biz_id)
             user_input = clean_text
             await state.clear()
             if user_input.lower() == "qwerty17":
-                await bot.send_message(
+                sent = await bot.send_message(
                     chat_id=message.chat.id,
                     text="🎉 <b>ДОСТУП ПІДТВЕРДЖЕНО!</b>\nПерсональне посилання активовано:",
                     reply_markup=discord_keyboard,
@@ -247,30 +282,34 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                     business_connection_id=biz_id
                 )
             else:
-                await bot.send_message(
+                sent = await bot.send_message(
                     chat_id=message.chat.id,
                     text="❌ <b>ПОМИЛКА ДОСТУПУ</b>\nНевірний пароль. Спробуйте ще раз:",
                     reply_markup=fx_retry_keyboard,
                     parse_mode="HTML",
                     business_connection_id=biz_id
                 )
+            if sent:
+                last_bot_messages[message.chat.id] = sent.message_id
             return
 
-        # 3. Отключение режима менеджера
+        # 4. Відключення менеджера
         if is_owner and clean_text_lower in ["*", "stop", "off", ".off", "/stop"]:
             welcomed_business_users.discard(message.chat.id)
             active_managers.discard(message.chat.id)
             personal_chat_users.discard(message.chat.id)
-            await bot.send_message(
+            sent = await bot.send_message(
                 chat_id=message.chat.id,
                 text="🔴 <b>Діалог з менеджером завершено.</b>",
                 reply_markup=back_inline_keyboard,
                 parse_mode="HTML",
                 business_connection_id=biz_id
             )
+            if sent:
+                last_bot_messages[message.chat.id] = sent.message_id
             return
 
-        # 4. Подключение менеджера при ответе владельца (Не выводится в личном режиме)
+        # 5. Підключення менеджера
         if is_owner and message.chat.id not in active_managers:
             if message.chat.id not in personal_chat_users:
                 active_managers.add(message.chat.id)
@@ -287,7 +326,7 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 )
             return
 
-        # 5. Первое приветствие
+        # 6. Перше привітання
         if not is_owner and message.chat.id not in welcomed_business_users and message.chat.id not in personal_chat_users:
             welcomed_business_users.add(message.chat.id)
             welcome_text = (
@@ -298,18 +337,20 @@ async def handle_business_message(message: types.Message, state: FSMContext):
                 "чи ви бажаєте написати мені особисто?\n\n"
                 "⬇️ <b>Оберіть варіант нижче:</b> ⬇️"
             )
-            await bot.send_message(
+            sent = await bot.send_message(
                 chat_id=message.chat.id,
                 text=welcome_text,
                 reply_markup=start_inline_keyboard,
                 business_connection_id=biz_id,
                 parse_mode="HTML"
             )
+            if sent:
+                last_bot_messages[message.chat.id] = sent.message_id
     except Exception as e:
         logging.error(f"Помилка в handle_business_message: {e}")
 
 # =========================================================
-# ОБРАБОТЧИКИ КНОПОК (CALLBACKS)
+# ОБРОБНИКИ КНОПОК (CALLBACKS)
 # =========================================================
 
 async def process_start_work(cb: types.CallbackQuery, state: FSMContext):
@@ -326,31 +367,62 @@ async def process_start_work(cb: types.CallbackQuery, state: FSMContext):
 async def process_start_personal(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
     chat_id = cb.message.chat.id if cb.message else cb.from_user.id
+    biz_id = getattr(cb, 'business_connection_id', None) or (cb.message and getattr(cb.message, 'business_connection_id', None))
     
     personal_chat_users.add(chat_id)
     welcomed_business_users.discard(chat_id)
     active_managers.discard(chat_id)
 
+    # Повністю очищаємо чат перед переходом
+    await clear_all_chat_history(chat_id, biz_id)
+
+    # Сповіщення власнику, що користувач відкрив чат (навіть якщо ще нічого не написав)
+    user = cb.from_user
+    safe_name = escape(user.full_name) if user and user.full_name else "Без імені"
+    username = f"@{user.username}" if user and user.username else f"ID: {user.id}"
+    
+    notify_text = (
+        f"🔔 <b>КОРИСТУВАЧ ВІДКРИВ ОСОБИСТИЙ ЧАТ</b>\n\n"
+        f"👤 <b>Від:</b> {safe_name} ({username})\n"
+        f"ℹ️ <i>Користувач відкрив особисті повідомлення, але ще нічого не написав.</i>"
+    )
+    try:
+        await bot.send_message(chat_id=MY_CHAT_ID, text=notify_text, parse_mode="HTML")
+    except Exception as e:
+        logging.error(f"Помилка сповіщення власника: {e}")
+
+    # Надсилаємо текст клієнту з великим жирним шрифтом
     personal_text = (
         "✍️ <b>ОСОБИСТИЙ ЧАТ ВІДКРИТО</b>\n\n"
         "Опишіть ваше запитання або тему нижче.\n"
-        "Я прочитаю повідомлення та відповім вам за першої можливості!"
+        "Я прочитаю повідомлення та відповім за першої можливості!\n\n"
+        "<b>💡 НАДІШЛІТЬ «1» У ЧАТ, ЯКЩО БАЖАЄТЕ ПОВЕРНУТИСЯ ДО ГОЛОВНОГО МЕНЮ.</b>"
     )
     
-    # 1. Скрываем верхние inline-кнопки
-    await safe_cb_answer_and_edit(cb, personal_text, reply_markup=None)
-
-    # 2. Принудительно отправляем нижнюю кнопку НАПРЯМУЮ в чат пользователя (БЕЗ business_connection_id)
-    # Благодаря этому Telegram рисует кнопку внизу экрана в бизнес-чатах!
     try:
-        await bot.send_message(
+        sent = await bot.send_message(
             chat_id=chat_id,
-            text="👇 <i>Ви у режимі прямого спілкування. Для повернення натисніть кнопку нижче:</i>",
-            reply_markup=return_to_business_keyboard,
+            text=personal_text,
+            business_connection_id=biz_id,
             parse_mode="HTML"
         )
+        if sent:
+            last_bot_messages[chat_id] = sent.message_id
+            save_user_message(chat_id, sent.message_id, biz_id)
     except Exception as e:
-        logging.error(f"Помилка відправки нижньої кнопки: {e}")
+        logging.error(f"Помилка відправки особистого чату: {e}")
+
+async def process_back_to_welcome(cb: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    welcome_text = (
+        "─── <b>ОФІЦІЙНИЙ ЧАТ</b> ───\n\n"
+        "👋 <b>Вітаю! Мене звати Vadim.</b>\n\n"
+        "Оберіть формат нашого спілкування:\n"
+        "вас цікавить співпраця щодо IT-розробки,\n"
+        "чи ви бажаєте написати мені особисто?\n\n"
+        "⬇️ <b>Оберіть варіант нижче:</b> ⬇️"
+    )
+    await safe_cb_answer_and_edit(cb, welcome_text, reply_markup=start_inline_keyboard)
 
 async def process_continue(cb: types.CallbackQuery, state: FSMContext):
     await state.clear()
@@ -412,12 +484,13 @@ async def process_end_chat(cb: types.CallbackQuery, state: FSMContext):
         personal_chat_users.discard(cb.message.chat.id)
     await safe_cb_answer_and_edit(cb, "Чат завершено. Якщо знадобиться допомога — просто напишіть! 👋", reply_markup=back_inline_keyboard)
 
-# Регистрация
+# Реєстрація хендлерів
 dp.business_message.register(handle_business_message)
 dp.message.register(send_welcome, F.chat.type == "private", ~F.business_connection_id)
 
 dp.callback_query.register(process_start_work, F.data == "start_work")
 dp.callback_query.register(process_start_personal, F.data == "start_personal")
+dp.callback_query.register(process_back_to_welcome, F.data == "back_to_welcome")
 dp.callback_query.register(process_continue, F.data == "continue_flow")
 dp.callback_query.register(process_bot, F.data == "topic_bot")
 dp.callback_query.register(process_fx, F.data == "topic_fx")
@@ -428,7 +501,35 @@ dp.callback_query.register(process_manager, F.data == "topic_manager")
 dp.callback_query.register(process_end_chat, F.data == "end_chat")
 
 # =========================================================
-# ВЕБ-СЕРВЕР И ПОЛЛИНГ
+# ФОНОВИЙ ТАЙМЕР АВТО-ОЧИЩЕННЯ (47 ГОДИН)
+# =========================================================
+
+async def auto_cleanup_task():
+    """Фоновий процес очищення чатів, що були неактивні майже 48 годин"""
+    while True:
+        try:
+            await asyncio.sleep(3600)  # Перевіряємо кожну годину
+            now = datetime.now()
+            chats_to_clear = []
+
+            for chat_id, last_time in list(last_activity_time.items()):
+                # Якщо з моменту останнього повідомлення минуло більше 47 годин
+                if now - last_time >= timedelta(hours=47):
+                    chats_to_clear.append(chat_id)
+
+            for chat_id in chats_to_clear:
+                logging.info(f"Авто-очищення чату {chat_id} за неактивністю...")
+                personal_chat_users.discard(chat_id)
+                welcomed_business_users.discard(chat_id)
+                active_managers.discard(chat_id)
+                await clear_all_chat_history(chat_id)
+                last_activity_time.pop(chat_id, None)
+
+        except Exception as e:
+            logging.error(f"Помилка авто-очищення: {e}")
+
+# =========================================================
+# ВЕБ-СЕРВЕР ТА ПОЛІНГ
 # =========================================================
 
 async def handle_index(request):
@@ -483,6 +584,8 @@ async def start_bot_polling():
             await asyncio.sleep(5)
 
 async def main():
+    # Запускаємо фоновий таймер очищення разом із ботом
+    asyncio.create_task(auto_cleanup_task())
     await asyncio.gather(
         start_web_server(),
         start_bot_polling()
