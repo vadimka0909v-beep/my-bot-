@@ -445,9 +445,9 @@ def kb(kind: Optional[str], ch: str) -> Optional[InlineKeyboardMarkup]:
         # Telegram не дозволяє кнопки типу web_app у business-повідомленнях —
         # там використовуємо звичайну url-кнопку; у приватному чаті з ботом (не бізнес) — повноцінний web_app.
         if ch == "b":
-            miniapp_btn = InlineKeyboardButton(text="📖 Бесіда", url=SELF_URL)
+            miniapp_btn = InlineKeyboardButton(text="📖 Беседа", url=SELF_URL)
         else:
-            miniapp_btn = InlineKeyboardButton(text="📖 Бесіда", web_app=WebAppInfo(url=SELF_URL))
+            miniapp_btn = InlineKeyboardButton(text="📖 Беседа", web_app=WebAppInfo(url=SELF_URL))
         rows = [
             [InlineKeyboardButton(text="👾 Увійти в Discord", url=DISCORD_LINK)],
             [miniapp_btn],
