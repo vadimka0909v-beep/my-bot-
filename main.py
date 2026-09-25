@@ -44,7 +44,7 @@ from typing import Optional
 
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.exceptions import TelegramUnauthorizedError
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 from aiohttp import web, ClientSession, ClientTimeout
 
 from bybit_service import get_all_usdt_tickers, get_coin_full_analysis
@@ -442,7 +442,11 @@ def kb(kind: Optional[str], ch: str) -> Optional[InlineKeyboardMarkup]:
             home,
         ]
     elif kind == "discord":
-        rows = [[InlineKeyboardButton(text="👾 Увійти в Discord", url=DISCORD_LINK)], home]
+        rows = [
+            [InlineKeyboardButton(text="👾 Увійти в Discord", url=DISCORD_LINK)],
+            [InlineKeyboardButton(text="📖 Бесіда", web_app=WebAppInfo(url=SELF_URL))],
+            home
+        ]
     else:  # "back"
         rows = [home]
     return InlineKeyboardMarkup(inline_keyboard=rows)
