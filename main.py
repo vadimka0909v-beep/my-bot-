@@ -442,9 +442,15 @@ def kb(kind: Optional[str], ch: str) -> Optional[InlineKeyboardMarkup]:
             home,
         ]
     elif kind == "discord":
+        # Telegram не дозволяє кнопки типу web_app у business-повідомленнях —
+        # там використовуємо звичайну url-кнопку; у приватному чаті з ботом (не бізнес) — повноцінний web_app.
+        if ch == "b":
+            miniapp_btn = InlineKeyboardButton(text="📖 Бесіда", url=SELF_URL)
+        else:
+            miniapp_btn = InlineKeyboardButton(text="📖 Бесіда", web_app=WebAppInfo(url=SELF_URL))
         rows = [
             [InlineKeyboardButton(text="👾 Увійти в Discord", url=DISCORD_LINK)],
-            [InlineKeyboardButton(text="📖 Бесіда", web_app=WebAppInfo(url=SELF_URL))],
+            [miniapp_btn],
             home
         ]
     else:  # "back"
@@ -804,13 +810,19 @@ async def handle_owner_message(message: types.Message, ctx: Ctx, st: dict, lower
 async def handle_password(message: types.Message, ctx: Ctx, text: str):
     # Пароль стираем сразу (и в business, и в личке бота)
     await delete_or_track(ctx, message.message_id)
+    # Запоминаем текущую карточку (запрос пароля / предыдущая ошибка), чтобы убрать её после ответа
+    old_card = db_get_state(ctx.key)["card_id"]
     entered_hash = hashlib.sha256(text.encode()).hexdigest()
     if hmac.compare_digest(entered_hash, ACCESS_KEY_HASH):
         db_set_state(ctx.key, mode=MODE_MENU)
-        await send_card(ctx, "🎉 <b>ДОСТУП ПІДТВЕРДЖЕНО!</b>\nПерсональне посилання активовано:", "discord")
+        sent = await send_card(ctx, "🎉 <b>ДОСТУП ПІДТВЕРДЖЕНО!</b>\nПерсональне посилання активовано:", "discord")
     else:
         # режим остаётся — попытки бесконечные
-        await send_card(ctx, "❌ <b>ПОМИЛКА ДОСТУПУ</b>\nНевірний пароль. Спробуйте ще раз:", "fx_retry")
+        sent = await send_card(ctx, "❌ <b>ПОМИЛКА ДОСТУПУ</b>\nНевірний пароль. Спробуйте ще раз:", "fx_retry")
+    # Новая карточка уже отправлена — теперь убираем старую (запрос пароля / прошлую ошибку)
+    if sent and old_card and ctx.is_business:
+        await _delete_ids(ctx.chat_id, [old_card], ctx.biz_id)
+        db_delete_history_ids(ctx.chat_id, [old_card])
 
 
 async def leave_personal(ctx: Ctx, trigger_message_id: int):
