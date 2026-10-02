@@ -1145,7 +1145,7 @@ async def on_business_connection(connection: types.BusinessConnection):
         f"🔗 BUSINESS CONNECTION: id={connection.id}, "
         f"user_chat_id={getattr(connection, 'user_chat_id', None)}, "
         f"is_enabled={getattr(connection, 'is_enabled', None)}, "
-        f"can_reply=getattr(connection, 'can_reply', None)}, "
+        f"can_reply={getattr(connection, 'can_reply', None)}, "
         f"rights={getattr(connection, 'rights', None)}"
     )
 
