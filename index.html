@@ -3,10 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Беседы</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Literata:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<script>
+// Авто-сброс кэша — принудительно грузим свежую версию
+(function(){
+  try {
+    var url = new URL(window.location.href);
+    if(!url.searchParams.has('v')){
+      var d = new Date();
+      var v = d.getFullYear()
+        + String(d.getMonth()+1).padStart(2,'0')
+        + String(d.getDate()).padStart(2,'0')
+        + String(d.getHours()).padStart(2,'0');
+      url.searchParams.set('v', v);
+      window.location.replace(url.toString());
+    }
+  } catch(e){}
+})();
+</script>
 <style>
   :root{
     --paper:#efe4c9;
@@ -24,7 +44,6 @@
     --font-main:'Literata', Georgia, serif;
   }
 
-  /* === ТЕМЫ === */
   body.theme-dark{
     --paper:#1a1d24; --paper-2:#232730; --ink:#e8e3d5; --ink-soft:#b0a894;
     --gold:#d4a859; --gold-deep:#e8bc6a; --verse:#8ec5a8; --verse-bg:#2a3833;
@@ -51,7 +70,6 @@
     --card-bg:#f0f6fa; --card-border:#a5c0d4; --shadow: 0 2px 8px rgba(30,45,61,.14);
   }
 
-  /* === ШРИФТЫ === */
   body.font-literata{ --font-main:'Literata', Georgia, serif; }
   body.font-playfair{ --font-main:'Playfair Display', Georgia, serif; }
   body.font-cormorant{ --font-main:'Cormorant Garamond', Georgia, serif; }
@@ -77,7 +95,6 @@
   }
   a{color:var(--gold-deep);}
 
-  /* === TOPBAR === */
   .topbar{
     position:sticky; top:0; z-index:30;
     background:var(--paper-2); border-bottom:1px solid var(--card-border);
@@ -105,7 +122,6 @@
   .icon-btn:active{transform:scale(.9); background:var(--gold); color:var(--paper);}
   .icon-btn svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
 
-  /* === WRAP === */
   .wrap{max-width:640px; margin:0 auto; padding:22px 18px 80px;}
   .home-hero{text-align:center; padding:18px 6px 26px;}
   .home-hero .eyebrow{color:var(--gold-deep); font-size:.82rem;}
@@ -186,7 +202,6 @@
   }
   .block-head .lbl{font-family:'Fraunces', serif; font-weight:600; color:var(--gold-deep); font-size:.98rem;}
 
-  /* Кнопки озвучки */
   .audio-btns{display:flex; gap:6px; flex-shrink:0;}
   .audio-btn{
     width:26px; height:26px; border-radius:50%;
@@ -210,7 +225,6 @@
 
   .qa-list{display:flex; flex-direction:column; gap:18px; margin-bottom:28px;}
 
-  /* Двойная рамка у карточек вопросов — через box-shadow, без псевдоэлементов */
   .qa-card{
     background:var(--card-bg);
     border:1px solid var(--card-border);
@@ -387,7 +401,6 @@
 </div>
 
 <div class="wrap">
-
   <div class="home" id="homeScreen">
     <div class="home-hero">
       <div class="eyebrow">История земной жизни Иисуса Христа</div>
@@ -409,7 +422,6 @@
     </div>
     <div class="reader-content" id="readerContent"></div>
   </div>
-
 </div>
 
 <button class="to-top" id="toTop" aria-label="Вверх">
@@ -473,7 +485,6 @@
 /* =========================================================
    ДАННЫЕ БЕСЕД
    ========================================================= */
-
 const DATA = {
   b10: {
     n: "10",
@@ -567,7 +578,6 @@ const DATA = {
     ],
     finalQuestion:`Кто какие поучения желает высказать из этой беседы?`
   },
-
   b11: {
     n: "11",
     title: "Сын Человеческий посреди семи золотых светильников",
@@ -673,7 +683,6 @@ const DATA = {
     ],
     finalQuestion:`Кто какие поучения желает высказать из этой беседы?`
   },
-
   b12: {
     n: "12",
     title: "Сын Человеческий посреди семи золотых светильников (Продолжение)",
@@ -782,7 +791,6 @@ const DATA = {
 /* =========================================================
    ЛОГИКА
    ========================================================= */
-
 const homeScreen = document.getElementById('homeScreen');
 const readerScreen = document.getElementById('readerScreen');
 const besedaList = document.getElementById('besedaList');
@@ -806,9 +814,7 @@ const ICONS = {
   repeat: '<svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>'
 };
 
-function icon(type){
-  return `<span class="block-icon">${ICONS[type] || ''}</span>`;
-}
+function icon(type){ return `<span class="block-icon">${ICONS[type] || ''}</span>`; }
 
 function renderHome(){
   besedaList.innerHTML = '';
@@ -922,9 +928,7 @@ function openBeseda(b){
 
   const tocList = document.getElementById('tocList');
   tocList.innerHTML = '';
-  const sections = [
-    {id:'sec-intro', label:'Вступление', num:'•'},
-  ];
+  const sections = [{id:'sec-intro', label:'Вступление', num:'•'}];
   b.questions.forEach(q=> sections.push({id:'q-'+q.n, label:q.q.length > 60 ? q.q.slice(0,60)+'…' : q.q, num:q.n}));
   sections.push({id:'sec-conclusion', label:'Заключение', num:'•'});
   sections.push({id:'sec-thoughts', label:'Главные мысли', num:'•'});
@@ -1065,9 +1069,7 @@ if(window.Telegram && window.Telegram.WebApp){
   } catch(e){}
 }
 
-/* =========================================================
-   ОЗВУЧКА
-   ========================================================= */
+/* ОЗВУЧКА */
 const synth = window.speechSynthesis;
 let voices = [];
 let currentBtn = null;
@@ -1115,15 +1117,10 @@ function speakText(text, btn, mode){
   stopSpeaking();
   currentBtn = btn;
   btn.classList.add('speaking');
-
   const voice = pickRussianVoice();
   const phrases = splitIntoPhrases(text);
-
-  if(mode === 'repeat'){
-    speakRepeatMode(phrases, voice, btn);
-  } else {
-    speakNormalMode(phrases, voice, btn);
-  }
+  if(mode === 'repeat'){ speakRepeatMode(phrases, voice, btn); }
+  else { speakNormalMode(phrases, voice, btn); }
 }
 
 function speakNormalMode(phrases, voice, btn){
@@ -1145,7 +1142,6 @@ function speakNormalMode(phrases, voice, btn){
   next();
 }
 
-/* Уменьшенные паузы в обычном режиме */
 function getNormalPause(phrase){
   if(/[.!?…]$/.test(phrase)) return 350;
   if(/[;:]$/.test(phrase)) return 250;
@@ -1153,7 +1149,6 @@ function getNormalPause(phrase){
   return 150;
 }
 
-/* Пауза в режиме повторения — зависит от длины фразы */
 function speakRepeatMode(phrases, voice, btn){
   let i = 0;
   function next(){
@@ -1168,7 +1163,6 @@ function speakRepeatMode(phrases, voice, btn){
     if(voice) u.voice = voice;
     u.onend = ()=>{
       const words = phrase.trim().split(/\s+/).length;
-      // Минимум 1.8 сек, максимум 5 сек, ~0.45 сек на слово
       let pause = Math.max(1800, Math.min(5000, words * 450));
       setTimeout(next, pause);
     };
@@ -1178,18 +1172,9 @@ function speakRepeatMode(phrases, voice, btn){
   next();
 }
 
-/* === Старт === */
-try {
-  loadSettings();
-} catch(e){
-  console.warn('settings error', e);
-  try { localStorage.clear(); } catch(_){}
-}
-try {
-  renderHome();
-} catch(e){
-  console.error('Ошибка рендера бесед:', e);
-}
+/* СТАРТ */
+try { loadSettings(); } catch(e){ console.warn('settings error', e); try { localStorage.clear(); } catch(_){} }
+try { renderHome(); } catch(e){ console.error('render error:', e); }
 </script>
 </body>
 </html>
