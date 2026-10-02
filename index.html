@@ -123,6 +123,42 @@ body.reading .topbar{display:none}
 .toc-item .num{width:26px;height:26px;border-radius:50%;background:var(--gold);color:var(--paper);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.78rem;flex-shrink:0;font-family:var(--font-head)}
 .toc-item.section-item{background:transparent;border-style:dashed}
 .toc-item.section-item .num{background:transparent;border:1.5px solid var(--gold);color:var(--gold-deep)}
+
+body.theme-sunset{--paper:#f6e3d4;--paper-2:#efcfb8;--ink:#3a2323;--ink-soft:#7a5550;--gold:#c2562f;--gold-deep:#963a1c;--verse:#8a4b5c;--verse-bg:#f1d6d2;--card-bg:#fcf0e6;--card-border:#e3b9a0;--shadow:0 2px 8px rgba(90,40,30,.16)}
+body.theme-oldbible{--paper:#2b2118;--paper-2:#35291d;--ink:#eadcc0;--ink-soft:#bfae8c;--gold:#d1a54a;--gold-deep:#e6bf68;--verse:#a9c08f;--verse-bg:#3a3324;--card-bg:#3a2d20;--card-border:#5a4630;--shadow:0 2px 8px rgba(0,0,0,.45)}
+body.theme-mist{--paper:#e9ecef;--paper-2:#dde2e7;--ink:#26303a;--ink-soft:#5b6773;--gold:#6a7f94;--gold-deep:#46596c;--verse:#52756e;--verse-bg:#dbe5e3;--card-bg:#f4f6f8;--card-border:#c3ccd5;--shadow:0 2px 8px rgba(38,48,58,.12)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes shine{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.beseda-card{position:relative;overflow:hidden;animation:rise .55s ease both}
+.beseda-card::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);transform:translateX(-100%);animation:shine 5s ease-in-out infinite;pointer-events:none}
+.beseda-ico{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--gold),var(--gold-deep));display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.beseda-card .meta{font-size:.72rem;color:var(--gold-deep);letter-spacing:.5px;text-transform:uppercase;margin-bottom:3px;font-weight:600}
+.orn{display:flex;align-items:center;gap:10px;color:var(--gold);margin:6px 0 18px}
+.orn::before,.orn::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.orn::after{background:linear-gradient(270deg,transparent,var(--gold))}
+.intro-block p:first-child::first-letter,.conclusion-block p:first-child::first-letter{float:left;font-size:3.3em;line-height:.85;padding:.06em .1em 0 0;color:var(--gold-deep);font-weight:700;font-family:var(--font-head)}
+.swipe-hint{text-align:center;color:var(--ink-soft);font-size:.82rem;font-style:italic;margin-top:14px}
+body.reading{overflow:hidden}
+body.reading .wrap{padding:0;max-width:none;margin:0}
+.reader.active{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.reader-content{padding:0;max-width:none;margin:0;flex:1;min-height:0;display:flex;flex-direction:column}
+.book{position:relative;flex:1;min-height:0;perspective:1400px;overflow:hidden}
+.page{display:none;position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--paper);transform-origin:left center;backface-visibility:hidden}
+.page.current{display:block}
+.page-inner{max-width:640px;margin:0 auto;padding:20px 18px 40px}
+.page.current .qa-card,.page.current .intro-block,.page.current .conclusion-block,.page.current .thoughts-list{animation:rise .6s ease .12s both}
+.page.out-next{z-index:3;animation:flipOut .48s ease-in forwards}
+.page.in-next{z-index:1;animation:underIn .48s ease both}
+.page.in-prev{z-index:3;animation:flipIn .48s ease-out both}
+.page.out-prev{z-index:1;animation:underOut .48s ease both}
+@keyframes flipOut{from{transform:rotateY(0);box-shadow:none}to{transform:rotateY(-95deg);opacity:.2;box-shadow:12px 0 30px rgba(0,0,0,.35)}}
+@keyframes flipIn{from{transform:rotateY(-95deg);opacity:.2;box-shadow:12px 0 30px rgba(0,0,0,.35)}to{transform:rotateY(0);box-shadow:none}}
+@keyframes underIn{from{transform:scale(.96);opacity:.5}to{transform:none;opacity:1}}
+@keyframes underOut{from{transform:none;opacity:1}to{transform:scale(.96);opacity:.5}}
+.booknav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--paper-2);border-top:1px solid var(--card-border)}
+.booknav .r-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--card-border);background:var(--card-bg);color:var(--ink);font-size:1.5rem;line-height:1;cursor:pointer;padding:0}
+.booknav .r-btn:disabled{opacity:.3}
+.pg-label{flex:1;background:none;border:none;color:var(--ink);font-family:var(--font-head);font-weight:600;font-size:.92rem;cursor:pointer}
 </style>
 </head>
 <body>
@@ -171,6 +207,9 @@ body.reading .topbar{display:none}
       <button class="theme-chip" data-theme="wood">🪵 Дерево</button>
       <button class="theme-chip" data-theme="nature">🌿 Природа</button>
       <button class="theme-chip" data-theme="ocean">🌊 Океан</button>
+      <button class="theme-chip" data-theme="sunset">🌅 Закат</button>
+      <button class="theme-chip" data-theme="oldbible">📖 Старая Библия</button>
+      <button class="theme-chip" data-theme="mist">🌫 Туман</button>
     </div></div>
     <div class="modal-section"><h4>Шрифт</h4><div class="font-options">
       <button class="font-chip" data-font="literata">Literata</button>
@@ -245,12 +284,14 @@ const ICONS = {
 };
 function icon(t){ return '<span class="block-icon">' + (ICONS[t] || '') + '</span>'; }
 
+var ICON_BY_N = {'10':'💎','11':'🌟','12':'🕎'};
 function renderHome(){
   besedaList.innerHTML = '';
-  Object.values(DATA).forEach(function(b){
+  Object.values(DATA).forEach(function(b, idx){
     const card = document.createElement('div');
     card.className = 'beseda-card';
-    card.innerHTML = '<div class="beseda-num">' + esc(b.n) + '</div><div class="txt"><h2>Беседа №' + esc(b.n) + '</h2><p>' + esc(b.title) + '</p></div>';
+    card.style.animationDelay = (idx * 90) + 'ms';
+    card.innerHTML = '<div class="beseda-ico">' + (b.icon || ICON_BY_N[b.n] || '📖') + '</div><div class="txt"><div class="meta">Беседа №' + esc(b.n) + ' · ' + b.questions.length + ' вопр.</div><h2>' + esc(b.title) + '</h2></div>';
     card.addEventListener('click', function(){ openBeseda(b); });
     besedaList.appendChild(card);
   });
@@ -282,45 +323,53 @@ function renderQuestion(item){
   return html + '</div>';
 }
 
+var pages = [], curPage = 0, turning = false;
+
+function paraBlock(arr, cls){ return '<div class="' + cls + '">' + arr.map(function(x){ return '<p>' + esc(x) + '</p>'; }).join('') + '</div>'; }
+
 function openBeseda(b){
   currentBeseda = b;
   readerTitle.textContent = 'Беседа № ' + b.n;
-  let html = '<div><div class="r-big-eyebrow">' + esc(b.section) + '</div><h1 class="r-big-title">Беседа № ' + esc(b.n) + '</h1><div class="r-big-subtitle">' + esc(b.title) + '</div></div>';
-  html += '<div id="sec-intro"><div class="block-head"><span class="lbl">Вступление</span>' + audioBtns(b.intro.join(' ')) + '</div><div class="intro-block">';
-  b.intro.forEach(function(p){ html += '<p>' + esc(p) + '</p>'; });
-  html += '</div></div>';
-  if(b.subtopic) html += '<div class="block-label">' + esc(b.subtopic) + '</div>';
-  html += '<div class="qa-list">';
-  b.questions.forEach(function(item){ html += renderQuestion(item); });
-  html += '</div>';
-  html += '<div id="sec-conclusion"><div class="block-head"><span class="lbl">Заключение</span>' + audioBtns(b.conclusion.join(' ')) + '</div><div class="conclusion-block">';
-  b.conclusion.forEach(function(p){ html += '<p>' + esc(p) + '</p>'; });
-  html += '</div></div>';
-  html += '<div id="sec-thoughts"><div class="block-head"><span class="lbl">Главные мысли этой беседы</span>' + audioBtns(b.mainThoughts.join('. ')) + '</div><div class="thoughts-list"><ol>';
-  b.mainThoughts.forEach(function(t){ html += '<li>' + esc(t) + '</li>'; });
-  html += '</ol></div></div><p class="final-q">' + esc(b.finalQuestion) + '</p>';
-  readerContent.innerHTML = html;
+  pages = [];
+  var orn = '<div class="orn"><span>❖</span></div>';
+  var h = '<div class="r-big-eyebrow">' + esc(b.section) + '</div><h1 class="r-big-title">Беседа № ' + esc(b.n) + '</h1><div class="r-big-subtitle">' + esc(b.title) + '</div>' + orn;
+  h += '<div class="block-head"><span class="lbl">Вступление</span>' + audioBtns(b.intro.join(' ')) + '</div>' + paraBlock(b.intro, 'intro-block');
+  if(b.subtopic) h += '<div class="block-label">' + esc(b.subtopic) + '</div>';
+  h += '<p class="swipe-hint">Листайте влево — следующая страница</p>';
+  pages.push({label:'Вступление', num:'•', html:h});
+  b.questions.forEach(function(q){
+    pages.push({label:q.q.length > 60 ? q.q.slice(0,60) + '…' : q.q, num:q.n, html:renderQuestion(q)});
+  });
+  pages.push({label:'Заключение', num:'•', html:orn + '<div class="block-head"><span class="lbl">Заключение</span>' + audioBtns(b.conclusion.join(' ')) + '</div>' + paraBlock(b.conclusion, 'conclusion-block')});
+  var t = orn + '<div class="block-head"><span class="lbl">Главные мысли этой беседы</span>' + audioBtns(b.mainThoughts.join('. ')) + '</div><div class="thoughts-list"><ol>';
+  b.mainThoughts.forEach(function(x){ t += '<li>' + esc(x) + '</li>'; });
+  t += '</ol></div><p class="final-q">' + esc(b.finalQuestion) + '</p>';
+  pages.push({label:'Главные мысли', num:'•', html:t});
 
-  const tocList = document.getElementById('tocList');
+  readerContent.innerHTML = '<div class="book" id="book">' + pages.map(function(pg, i){
+    return '<section class="page' + (i === 0 ? ' current' : '') + '"><div class="page-inner">' + pg.html + '</div></section>';
+  }).join('') + '</div><div class="booknav"><button class="r-btn" id="prevPg" aria-label="Назад">‹</button><button class="pg-label" id="pgLabel"></button><button class="r-btn" id="nextPg" aria-label="Вперёд">›</button></div>';
+  curPage = 0; turning = false;
+
+  var tocList = document.getElementById('tocList');
   tocList.innerHTML = '';
-  const sections = [{id:'sec-intro', label:'Вступление', num:'•'}];
-  b.questions.forEach(function(q){ sections.push({id:'q-' + q.n, label:q.q.length > 60 ? q.q.slice(0,60) + '…' : q.q, num:q.n}); });
-  sections.push({id:'sec-conclusion', label:'Заключение', num:'•'});
-  sections.push({id:'sec-thoughts', label:'Главные мысли', num:'•'});
-  sections.forEach(function(s){
+  pages.forEach(function(pg, i){
     const item = document.createElement('button');
-    item.className = 'toc-item' + (s.num === '•' ? ' section-item' : '');
-    item.innerHTML = '<span class="num">' + s.num + '</span><span>' + esc(s.label) + '</span>';
-    item.addEventListener('click', function(){
-      closeModal('tocModal');
-      const target = document.getElementById(s.id);
-      if(target){
-        const y = target.getBoundingClientRect().top + window.pageYOffset - 70;
-        window.scrollTo({top:y, behavior:'smooth'});
-      }
-    });
+    item.className = 'toc-item' + (pg.num === '•' ? ' section-item' : '');
+    item.innerHTML = '<span class="num">' + pg.num + '</span><span>' + esc(pg.label) + '</span>';
+    item.addEventListener('click', function(){ closeModal('tocModal'); goPage(i); });
     tocList.appendChild(item);
   });
+
+  var book = document.getElementById('book'), sx = 0, sy = 0;
+  book.addEventListener('touchstart', function(e){ var tt = e.changedTouches[0]; sx = tt.clientX; sy = tt.clientY; }, {passive:true});
+  book.addEventListener('touchend', function(e){
+    var tt = e.changedTouches[0], dx = tt.clientX - sx, dy = tt.clientY - sy;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) goPage(curPage + (dx < 0 ? 1 : -1));
+  }, {passive:true});
+  document.getElementById('prevPg').addEventListener('click', function(){ goPage(curPage - 1); });
+  document.getElementById('nextPg').addEventListener('click', function(){ goPage(curPage + 1); });
+  document.getElementById('pgLabel').addEventListener('click', function(){ openModal('tocModal'); });
 
   homeScreen.classList.add('hidden');
   readerScreen.classList.add('active');
@@ -330,6 +379,26 @@ function openBeseda(b){
   bindAudioButtons();
   if(tg && tg.BackButton){ try{ tg.BackButton.show(); }catch(e){} }
   try { localStorage.setItem('beseda_last', b.n); } catch(e){}
+}
+
+function goPage(i){
+  if(i < 0 || i >= pages.length || i === curPage || turning) return;
+  var els = document.querySelectorAll('#book .page');
+  var dir = i > curPage ? 'next' : 'prev';
+  var out = els[curPage], inn = els[i];
+  turning = true;
+  stopSpeaking();
+  inn.scrollTop = 0;
+  inn.classList.add('current', 'in-' + dir);
+  out.classList.add('out-' + dir);
+  setTimeout(function(){
+    out.classList.remove('current', 'out-' + dir);
+    inn.classList.remove('in-' + dir);
+    turning = false;
+  }, 490);
+  curPage = i;
+  updateProgress();
+  if(tg && tg.HapticFeedback){ try{ tg.HapticFeedback.selectionChanged(); }catch(e){} }
 }
 
 function bindAudioButtons(){
@@ -343,10 +412,11 @@ function bindAudioButtons(){
 
 function updateProgress(){
   if(!readerScreen.classList.contains('active')) return;
-  const st = window.pageYOffset || document.documentElement.scrollTop;
-  const h = document.documentElement.scrollHeight - window.innerHeight;
-  progressBar.style.width = (h > 0 ? st / h * 100 : 0) + '%';
-  toTopBtn.classList.toggle('show', st > 300);
+  progressBar.style.width = (pages.length > 1 ? curPage / (pages.length - 1) * 100 : 0) + '%';
+  var lb = document.getElementById('pgLabel'), pv = document.getElementById('prevPg'), nx = document.getElementById('nextPg');
+  if(lb) lb.textContent = (curPage + 1) + ' / ' + pages.length;
+  if(pv) pv.disabled = curPage === 0;
+  if(nx) nx.disabled = curPage === pages.length - 1;
 }
 window.addEventListener('scroll', updateProgress, {passive:true});
 toTopBtn.addEventListener('click', function(){ window.scrollTo({top:0, behavior:'smooth'}); });
@@ -372,8 +442,8 @@ document.querySelectorAll('[data-close]').forEach(function(b){
 });
 
 function applyTheme(t){
-  document.body.classList.remove('theme-dark','theme-minimal','theme-wood','theme-nature','theme-ocean');
-  if(['dark','minimal','wood','nature','ocean'].indexOf(t) !== -1) document.body.classList.add('theme-' + t);
+  document.body.classList.remove('theme-dark','theme-minimal','theme-wood','theme-nature','theme-ocean','theme-sunset','theme-oldbible','theme-mist');
+  if(['dark','minimal','wood','nature','ocean','sunset','oldbible','mist'].indexOf(t) !== -1) document.body.classList.add('theme-' + t);
   document.querySelectorAll('.theme-chip').forEach(function(c){ c.classList.toggle('active', c.dataset.theme === t); });
   try { localStorage.setItem('beseda_theme', t); } catch(e){}
 }
@@ -421,6 +491,7 @@ if(tg){
   try {
     tg.ready();
     tg.expand();
+    if(tg.disableVerticalSwipes) tg.disableVerticalSwipes();
     if(tg.BackButton) tg.BackButton.onClick(function(){
       if(readerScreen.classList.contains('active')) goHome();
     });
@@ -607,6 +678,21 @@ var _savedPause = 'normal';
 try { _savedPause = localStorage.getItem('beseda_pause') || 'normal'; } catch(e){}
 applyPause(_savedPause);
 
+
+/* Виброотклик на нажатия кнопок */
+document.addEventListener('click', function(e){
+  if(e.target.closest && e.target.closest('button, .beseda-card')){
+    try {
+      if(tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      else if(navigator.vibrate) navigator.vibrate(8);
+    } catch(_){}
+  }
+});
+document.addEventListener('keydown', function(e){
+  if(!readerScreen.classList.contains('active')) return;
+  if(e.key === 'ArrowRight') goPage(curPage + 1);
+  if(e.key === 'ArrowLeft') goPage(curPage - 1);
+});
 </script>
 </body>
 </html>
