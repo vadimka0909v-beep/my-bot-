@@ -25,7 +25,6 @@
   }
 
   /* === ТЕМЫ === */
-  body.theme-light{ /* по умолчанию */ }
   body.theme-dark{
     --paper:#1a1d24; --paper-2:#232730; --ink:#e8e3d5; --ink-soft:#b0a894;
     --gold:#d4a859; --gold-deep:#e8bc6a; --verse:#8ec5a8; --verse-bg:#2a3833;
@@ -36,30 +35,27 @@
     --gold:#b0873a; --gold-deep:#8a6928; --verse:#4a6b5c; --verse-bg:#eef1ef;
     --card-bg:#ffffff; --card-border:#e0e0e0; --shadow: 0 1px 3px rgba(0,0,0,.08);
   }
-  /* Новая: Дерево — тёплые коричневые тона */
   body.theme-wood{
     --paper:#e8d5b7; --paper-2:#dcc39c; --ink:#3b2a1a; --ink-soft:#6b5440;
     --gold:#8b5a2b; --gold-deep:#6b4420; --verse:#4a5d3a; --verse-bg:#dfe3d0;
     --card-bg:#f2e2c8; --card-border:#c8a97a; --shadow: 0 2px 8px rgba(59,42,26,.18);
   }
-  /* Новая: Природа — зелёные тона */
   body.theme-nature{
     --paper:#e8f0e2; --paper-2:#d5e3c8; --ink:#243021; --ink-soft:#4e6349;
     --gold:#5c7a3d; --gold-deep:#3f5a28; --verse:#3a5d52; --verse-bg:#d5e6dd;
     --card-bg:#f3f8ee; --card-border:#b8cfa3; --shadow: 0 2px 8px rgba(36,48,33,.14);
   }
-  /* Новая: Океан — синие тона */
   body.theme-ocean{
     --paper:#e2ecf3; --paper-2:#cddde8; --ink:#1e2d3d; --ink-soft:#4a5f75;
     --gold:#3a6b8c; --gold-deep:#274d68; --verse:#2f6b7a; --verse-bg:#d5e5eb;
     --card-bg:#f0f6fa; --card-border:#a5c0d4; --shadow: 0 2px 8px rgba(30,45,61,.14);
   }
 
-  /* === ШРИФТЫ (сильно различающиеся) === */
+  /* === ШРИФТЫ === */
   body.font-literata{ --font-main:'Literata', Georgia, serif; }
   body.font-playfair{ --font-main:'Playfair Display', Georgia, serif; }
   body.font-cormorant{ --font-main:'Cormorant Garamond', Georgia, serif; }
-  body.font-caveat{ --font-main:'Caveat', cursive; --line-height-mult:1.1; }
+  body.font-caveat{ --font-main:'Caveat', cursive; }
 
   body.spacing-compact{ --lh:1.5; }
   body.spacing-normal{ --lh:1.75; }
@@ -184,7 +180,6 @@
     display:flex; align-items:center; justify-content:space-between; gap:8px;
   }
 
-  /* Заголовок-обёртка: позволяет разместить кнопку озвучки справа */
   .block-head{
     display:flex; align-items:center; justify-content:space-between;
     gap:8px; margin-bottom:10px;
@@ -214,15 +209,18 @@
   .intro-block p:last-child, .conclusion-block p:last-child{margin-bottom:0;}
 
   .qa-list{display:flex; flex-direction:column; gap:18px; margin-bottom:28px;}
+
+  /* Двойная рамка у карточек вопросов — через box-shadow, без псевдоэлементов */
   .qa-card{
-    background:var(--card-bg); border:1px solid var(--card-border);
-    border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);
-    position:relative;
-  }
-  .qa-card::before{
-    content:""; position:absolute; inset:5px;
-    border:1px solid var(--gold); opacity:.22;
-    border-radius:4px; pointer-events:none;
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    padding:18px;
+    box-shadow:
+      var(--shadow),
+      0 0 0 4px var(--card-bg),
+      0 0 0 5px var(--gold);
+    margin: 6px 0;
   }
 
   .qa-num-wrap{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
@@ -241,7 +239,6 @@
 
   .qa-q{font-weight:600; line-height:1.55; margin:0 0 12px; font-size:1.02rem;}
 
-  /* Заголовки блоков — текст начинается с новой строки */
   .block-title{
     display:flex; align-items:center; justify-content:space-between; gap:8px;
     margin:0 0 6px;
@@ -419,7 +416,6 @@
   <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
 </button>
 
-<!-- Модалка настроек -->
 <div class="modal-overlay" id="settingsModal">
   <div class="modal">
     <h3>Настройки <button class="close-btn" data-close>&times;</button></h3>
@@ -466,7 +462,6 @@
   </div>
 </div>
 
-<!-- Модалка оглавления -->
 <div class="modal-overlay" id="tocModal">
   <div class="modal">
     <h3>Оглавление <button class="close-btn" data-close>&times;</button></h3>
@@ -802,15 +797,12 @@ function esc(s){
   const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
 }
 
-/* === SVG-иконки === */
 const ICONS = {
   verse: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   answer: '<svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>',
   note: '<svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
   retell: '<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
-  // 🔊 Динамик с волнами (полупрозрачный)
   listen: '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
-  // 🔁 Повторение — две круговые стрелки
   repeat: '<svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>'
 };
 
@@ -818,7 +810,6 @@ function icon(type){
   return `<span class="block-icon">${ICONS[type] || ''}</span>`;
 }
 
-/* === Главный экран === */
 function renderHome(){
   besedaList.innerHTML = '';
   Object.values(DATA).forEach(b=>{
@@ -831,7 +822,6 @@ function renderHome(){
   });
 }
 
-/* === Кнопки озвучки === */
 function audioBtns(text){
   const id = 'a' + Math.random().toString(36).slice(2,9);
   return `<div class="audio-btns" data-text-id="${id}">
@@ -841,7 +831,6 @@ function audioBtns(text){
   <span id="${id}" style="display:none;">${esc(text)}</span>`;
 }
 
-/* === Рендер вопроса === */
 function renderQuestion(item){
   let html = `<div class="qa-card" id="q-${item.n}">`;
   html += `<div class="qa-num-wrap">
@@ -888,7 +877,6 @@ function renderQuestion(item){
   return html;
 }
 
-/* === Открыть беседу === */
 function openBeseda(b){
   currentBeseda = b;
   readerTitle.textContent = 'Беседа № ' + b.n;
@@ -899,7 +887,6 @@ function openBeseda(b){
       <div class="r-big-subtitle">${esc(b.title)}</div>
     </div>`;
 
-  // Вступление
   html += `<div id="sec-intro"><div class="block-head">
     <span class="lbl">Вступление</span>
     ${audioBtns(b.intro.join(' '))}
@@ -915,7 +902,6 @@ function openBeseda(b){
   b.questions.forEach(item=>{ html += renderQuestion(item); });
   html += `</div>`;
 
-  // Заключение
   html += `<div id="sec-conclusion"><div class="block-head">
     <span class="lbl">Заключение</span>
     ${audioBtns(b.conclusion.join(' '))}
@@ -923,7 +909,6 @@ function openBeseda(b){
   b.conclusion.forEach(p=> html += `<p>${esc(p)}</p>`);
   html += `</div></div>`;
 
-  // Главные мысли
   html += `<div id="sec-thoughts"><div class="block-head">
     <span class="lbl">Главные мысли этой беседы</span>
     ${audioBtns(b.mainThoughts.join('. '))}
@@ -935,7 +920,6 @@ function openBeseda(b){
 
   readerContent.innerHTML = html;
 
-  // Оглавление с разделами
   const tocList = document.getElementById('tocList');
   tocList.innerHTML = '';
   const sections = [
@@ -968,7 +952,6 @@ function openBeseda(b){
   try { localStorage.setItem('beseda_last', b.n); } catch(e){}
 }
 
-/* === Привязка кнопок озвучки === */
 function bindAudioButtons(){
   document.querySelectorAll('.audio-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -981,7 +964,6 @@ function bindAudioButtons(){
   });
 }
 
-/* === Прогресс === */
 function updateProgress(){
   if(!readerScreen.classList.contains('active')) return;
   const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
@@ -993,19 +975,17 @@ function updateProgress(){
 window.addEventListener('scroll', updateProgress, {passive:true});
 toTopBtn.addEventListener('click', ()=> window.scrollTo({top:0, behavior:'smooth'}));
 
-/* === Домой === */
 function goHome(){
   readerScreen.classList.remove('active');
   homeScreen.classList.remove('hidden');
   progressBar.style.width = '0%';
   toTopBtn.classList.remove('show');
   window.scrollTo(0,0);
-  // Остановить озвучку
   if(window.speechSynthesis) window.speechSynthesis.cancel();
   document.querySelectorAll('.audio-btn.speaking').forEach(b=>b.classList.remove('speaking'));
+  currentBtn = null;
 }
 
-/* === Модалки === */
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 document.querySelectorAll('.modal-overlay').forEach(ov=>{
@@ -1015,7 +995,6 @@ document.querySelectorAll('[data-close]').forEach(b=>{
   b.addEventListener('click', ()=>{ b.closest('.modal-overlay').classList.remove('open'); });
 });
 
-/* === Настройки === */
 function loadSettings(){
   try {
     const t = localStorage.getItem('beseda_theme') || 'light';
@@ -1056,7 +1035,6 @@ document.querySelectorAll('.spacing-chip').forEach(c=> c.addEventListener('click
 document.getElementById('fPlus').addEventListener('click', ()=>{ if(fontScale < 160) applySize(fontScale + 10); });
 document.getElementById('fMinus').addEventListener('click', ()=>{ if(fontScale > 80) applySize(fontScale - 10); });
 
-/* === Кнопки === */
 document.getElementById('backBtn').addEventListener('click', goHome);
 document.getElementById('homeBtn').addEventListener('click', goHome);
 document.getElementById('tocBtn').addEventListener('click', ()=>{
@@ -1064,7 +1042,6 @@ document.getElementById('tocBtn').addEventListener('click', ()=>{
 });
 document.getElementById('settingsBtn').addEventListener('click', ()=> openModal('settingsModal'));
 
-/* === Системная кнопка «Назад» Android === */
 history.pushState({page:'home'}, '');
 window.addEventListener('popstate', ()=>{
   if(readerScreen.classList.contains('active')){
@@ -1076,7 +1053,6 @@ window.addEventListener('popstate', ()=>{
   }
 });
 
-/* === Telegram === */
 if(window.Telegram && window.Telegram.WebApp){
   try {
     Telegram.WebApp.ready();
@@ -1090,27 +1066,20 @@ if(window.Telegram && window.Telegram.WebApp){
 }
 
 /* =========================================================
-   ОЗВУЧКА (Web Speech API)
+   ОЗВУЧКА
    ========================================================= */
 const synth = window.speechSynthesis;
 let voices = [];
-let currentUtters = []; // очередь
 let currentBtn = null;
 
-function loadVoices(){
-  voices = synth.getVoices();
-}
+function loadVoices(){ voices = synth.getVoices(); }
 loadVoices();
-if(synth.onvoiceschanged !== undefined){
-  synth.onvoiceschanged = loadVoices;
-}
+if(synth.onvoiceschanged !== undefined){ synth.onvoiceschanged = loadVoices; }
 
-// Выбрать лучший русский голос
 function pickRussianVoice(){
   if(!voices.length) voices = synth.getVoices();
   const ru = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
   if(!ru.length) return null;
-  // Приоритет: Google, Microsoft Irina, Svetlana, Milena, Yuri
   const preferred = ['google', 'irina', 'svetlana', 'milena', 'yuri', 'microsoft'];
   for(const p of preferred){
     const found = ru.find(v => (v.name || '').toLowerCase().includes(p));
@@ -1119,15 +1088,12 @@ function pickRussianVoice(){
   return ru[0];
 }
 
-// Разбить текст на фразы
 function splitIntoPhrases(text){
-  // Разбиваем по .!?… с сохранением знака
   const parts = text.replace(/\s+/g,' ').split(/(?<=[.!?…])\s+/);
   const result = [];
   parts.forEach(p=>{
     const t = p.trim();
     if(!t) return;
-    // Если фраза слишком длинная — делим по ;:,
     if(t.length > 200){
       const sub = t.split(/(?<=[;:,])\s+/);
       sub.forEach(s=>{ if(s.trim()) result.push(s.trim()); });
@@ -1139,25 +1105,13 @@ function splitIntoPhrases(text){
 }
 
 function stopSpeaking(){
-  if(synth.speaking || synth.pending){
-    synth.cancel();
-  }
-  currentUtters = [];
-  if(currentBtn){
-    currentBtn.classList.remove('speaking');
-    currentBtn = null;
-  }
+  if(synth.speaking || synth.pending){ synth.cancel(); }
+  if(currentBtn){ currentBtn.classList.remove('speaking'); currentBtn = null; }
 }
 
 function speakText(text, btn, mode){
   if(!('speechSynthesis' in window)) return;
-
-  // Если нажата та же кнопка — стоп
-  if(currentBtn === btn){
-    stopSpeaking();
-    return;
-  }
-
+  if(currentBtn === btn){ stopSpeaking(); return; }
   stopSpeaking();
   currentBtn = btn;
   btn.classList.add('speaking');
@@ -1166,10 +1120,8 @@ function speakText(text, btn, mode){
   const phrases = splitIntoPhrases(text);
 
   if(mode === 'repeat'){
-    // Режим повторения: говорим фразу → пауза по длине → следующая
     speakRepeatMode(phrases, voice, btn);
   } else {
-    // Обычный режим: читаем подряд
     speakNormalMode(phrases, voice, btn);
   }
 }
@@ -1179,64 +1131,65 @@ function speakNormalMode(phrases, voice, btn){
   function next(){
     if(i >= phrases.length){
       btn.classList.remove('speaking');
-      currentBtn = null;
+      if(currentBtn === btn) currentBtn = null;
       return;
     }
     const phrase = phrases[i++];
     const u = new SpeechSynthesisUtterance(phrase);
-    u.lang = 'ru-RU';
-    u.rate = 0.88;
-    u.pitch = 1.0;
-    u.volume = 1.0;
+    u.lang = 'ru-RU'; u.rate = 0.88; u.pitch = 1.0; u.volume = 1.0;
     if(voice) u.voice = voice;
-    u.onend = ()=>{
-      // Пауза после фразы
-      setTimeout(next, getNormalPause(phrase));
-    };
-    u.onerror = ()=>{ btn.classList.remove('speaking'); currentBtn = null; };
+    u.onend = ()=>{ setTimeout(next, getNormalPause(phrase)); };
+    u.onerror = ()=>{ btn.classList.remove('speaking'); if(currentBtn === btn) currentBtn = null; };
     synth.speak(u);
   }
   next();
 }
 
+/* Уменьшенные паузы в обычном режиме */
 function getNormalPause(phrase){
-  if(/[.!?…]$/.test(phrase)) return 600;
-  if(/[;:]$/.test(phrase)) return 400;
-  if(/,$/.test(phrase)) return 300;
-  return 250;
+  if(/[.!?…]$/.test(phrase)) return 350;
+  if(/[;:]$/.test(phrase)) return 250;
+  if(/,$/.test(phrase)) return 180;
+  return 150;
 }
 
+/* Пауза в режиме повторения — зависит от длины фразы */
 function speakRepeatMode(phrases, voice, btn){
   let i = 0;
   function next(){
     if(i >= phrases.length){
       btn.classList.remove('speaking');
-      currentBtn = null;
+      if(currentBtn === btn) currentBtn = null;
       return;
     }
     const phrase = phrases[i++];
     const u = new SpeechSynthesisUtterance(phrase);
-    u.lang = 'ru-RU';
-    u.rate = 0.85;
-    u.pitch = 1.0;
-    u.volume = 1.0;
+    u.lang = 'ru-RU'; u.rate = 0.85; u.pitch = 1.0; u.volume = 1.0;
     if(voice) u.voice = voice;
     u.onend = ()=>{
-      // Пауза в зависимости от длины фразы
       const words = phrase.trim().split(/\s+/).length;
-      let pause = Math.max(2500, Math.min(8000, words * 700));
-      // Минимум 2.5 сек, максимум 8 сек
+      // Минимум 1.8 сек, максимум 5 сек, ~0.45 сек на слово
+      let pause = Math.max(1800, Math.min(5000, words * 450));
       setTimeout(next, pause);
     };
-    u.onerror = ()=>{ btn.classList.remove('speaking'); currentBtn = null; };
+    u.onerror = ()=>{ btn.classList.remove('speaking'); if(currentBtn === btn) currentBtn = null; };
     synth.speak(u);
   }
   next();
 }
 
 /* === Старт === */
-loadSettings();
-renderHome();
+try {
+  loadSettings();
+} catch(e){
+  console.warn('settings error', e);
+  try { localStorage.clear(); } catch(_){}
+}
+try {
+  renderHome();
+} catch(e){
+  console.error('Ошибка рендера бесед:', e);
+}
 </script>
 </body>
-  </html>
+</html>
