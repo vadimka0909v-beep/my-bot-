@@ -69,11 +69,11 @@ DISCORD_LINK = "https://discord.gg/your_link_here"   # заглушка — за
 ACCESS_KEY = "qwerty17"                               # пароль FX-доступа
 ACCESS_KEY_HASH = hashlib.sha256(ACCESS_KEY.encode()).hexdigest()
 
-# Публичный адрес сервиса на Render (для самопинга, чтобы сервис не засыпал)
+# Публичный адрес сервиса на Render (самопинг + мини-апп)
 SELF_URL = "https://holost-v.onrender.com"
 
-# Адрес мини-аппа "Беседа" (GitHub Pages) — куда ведёт кнопка «📖 Беседа»
-MINIAPP_URL = "https://vadimka0909v-beep.github.io/psalms-app/"
+# Адрес мини-аппа "Беседа" — тот же Render (там отдаётся index.html из репозитория)
+MINIAPP_URL = SELF_URL
 
 # База: если на Render подключён Persistent Disk на /data — используем его
 DB_PATH = "/data/bot_data.db" if os.path.isdir("/data") else "bot_data.db"
