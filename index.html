@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Literata:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
 <script>
-// Авто-сброс кэша — принудительно грузим свежую версию
+/* Жёсткий сброс кэша: если в URL нет ?v= — перезагружаем с меткой времени (до минуты) */
 (function(){
   try {
     var url = new URL(window.location.href);
@@ -20,7 +20,8 @@
       var v = d.getFullYear()
         + String(d.getMonth()+1).padStart(2,'0')
         + String(d.getDate()).padStart(2,'0')
-        + String(d.getHours()).padStart(2,'0');
+        + String(d.getHours()).padStart(2,'0')
+        + String(d.getMinutes()).padStart(2,'0');
       url.searchParams.set('v', v);
       window.location.replace(url.toString());
     }
@@ -214,7 +215,7 @@
   .audio-btn:hover{opacity:1;}
   .audio-btn:active{transform:scale(.9);}
   .audio-btn.speaking{opacity:1; background:var(--gold); color:var(--paper); border-color:var(--gold);}
-  .audio-btn svg{width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+  .audio-btn svg{width:13px; height:13px; stroke:currentColor !important; fill:none !important; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
 
   .intro-block, .conclusion-block{
     background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius);
@@ -237,7 +238,7 @@
     margin: 6px 0;
   }
 
-  .qa-num-wrap{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .qa-num-wrap{display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;}
   .qa-num-circle{
     width:34px; height:34px; border-radius:50%;
     background:var(--gold); color:var(--paper);
@@ -255,7 +256,7 @@
 
   .block-title{
     display:flex; align-items:center; justify-content:space-between; gap:8px;
-    margin:0 0 6px;
+    margin:0 0 6px; flex-wrap:wrap;
   }
   .block-title .tag{
     display:inline-flex; align-items:center; gap:6px;
@@ -272,9 +273,16 @@
   .qa-verse{margin-bottom:10px;}
   .qa-verse:last-child{margin-bottom:0;}
   .qa-verse .ref{
-    display:flex; align-items:center; gap:6px; justify-content:space-between;
+    display:flex; align-items:center; gap:6px;
     font-size:.78rem; color:var(--verse); font-weight:600; margin-bottom:3px;
     text-transform:uppercase; letter-spacing:.3px;
+    flex-wrap:wrap;
+  }
+  .qa-verse .ref > span:first-child{
+    display:inline-flex; align-items:center; gap:4px;
+  }
+  .qa-verse .ref .audio-btns{
+    margin-left:auto;
   }
   .qa-verse .vtext{font-size:.92rem; color:var(--ink-soft); font-style:italic; line-height:1.6;}
 
@@ -304,6 +312,28 @@
   .final-q{
     text-align:center; font-style:italic; color:var(--ink-soft);
     padding:18px 10px 4px; font-size:1rem;
+  }
+
+  /* ИКОНКИ БЛОКОВ (полупрозрачные, только контур) */
+  .block-icon{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:18px; height:18px;
+    margin-right:4px;
+    opacity:.65;
+    vertical-align:-3px;
+    flex-shrink:0;
+    color:inherit;
+  }
+  .block-icon svg{
+    width:100% !important; height:100% !important;
+    max-width:18px; max-height:18px;
+    stroke:currentColor !important;
+    fill:none !important;
+    stroke-width:1.6;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    display:block;
+    overflow:visible;
   }
 
   .to-top{
@@ -578,6 +608,7 @@ const DATA = {
     ],
     finalQuestion:`Кто какие поучения желает высказать из этой беседы?`
   },
+
   b11: {
     n: "11",
     title: "Сын Человеческий посреди семи золотых светильников",
@@ -683,6 +714,7 @@ const DATA = {
     ],
     finalQuestion:`Кто какие поучения желает высказать из этой беседы?`
   },
+
   b12: {
     n: "12",
     title: "Сын Человеческий посреди семи золотых светильников (Продолжение)",
@@ -806,12 +838,12 @@ function esc(s){
 }
 
 const ICONS = {
-  verse: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
-  answer: '<svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>',
-  note: '<svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
-  retell: '<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
-  listen: '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
-  repeat: '<svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>'
+  verse: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  answer: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>',
+  note: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
+  retell: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+  listen: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+  repeat: '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>'
 };
 
 function icon(type){ return `<span class="block-icon">${ICONS[type] || ''}</span>`; }
@@ -1177,4 +1209,4 @@ try { loadSettings(); } catch(e){ console.warn('settings error', e); try { local
 try { renderHome(); } catch(e){ console.error('render error:', e); }
 </script>
 </body>
-</html>
+  </html>
