@@ -1236,6 +1236,10 @@ async def start_web_server():
     app.router.add_get("/api/tickers", handle_tickers)
     app.router.add_get("/api/analysis", handle_analysis)
     app.router.add_get("/health", handle_health)
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    if os.path.isdir(data_dir):
+        app.router.add_static("/data", data_dir)
+    
 
     runner = web.AppRunner(app)
     await runner.setup()
