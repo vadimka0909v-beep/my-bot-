@@ -72,6 +72,9 @@ ACCESS_KEY_HASH = hashlib.sha256(ACCESS_KEY.encode()).hexdigest()
 # Публичный адрес сервиса на Render (для самопинга, чтобы сервис не засыпал)
 SELF_URL = "https://holost-v.onrender.com"
 
+# Адрес мини-аппа "Беседа" (GitHub Pages) — куда ведёт кнопка «📖 Беседа»
+MINIAPP_URL = "https://vadimka0909v-beep.github.io/psalms-app/"
+
 # База: если на Render подключён Persistent Disk на /data — используем его
 DB_PATH = "/data/bot_data.db" if os.path.isdir("/data") else "bot_data.db"
 
@@ -444,10 +447,11 @@ def kb(kind: Optional[str], ch: str) -> Optional[InlineKeyboardMarkup]:
     elif kind == "discord":
         # Telegram не дозволяє кнопки типу web_app у business-повідомленнях —
         # там використовуємо звичайну url-кнопку; у приватному чаті з ботом (не бізнес) — повноцінний web_app.
+        # ВАЖНО: обе кнопки ведут на GitHub Pages (MINIAPP_URL), а не на Render.
         if ch == "b":
-            miniapp_btn = InlineKeyboardButton(text="📖 Беседа", url=SELF_URL)
+            miniapp_btn = InlineKeyboardButton(text="📖 Беседа", url=MINIAPP_URL)
         else:
-            miniapp_btn = InlineKeyboardButton(text="📖 Беседа", web_app=WebAppInfo(url=SELF_URL))
+            miniapp_btn = InlineKeyboardButton(text="📖 Беседа", web_app=WebAppInfo(url=MINIAPP_URL))
         rows = [
             [InlineKeyboardButton(text="👾 Увійти в Discord", url=DISCORD_LINK)],
             [miniapp_btn],
@@ -1141,7 +1145,7 @@ async def on_business_connection(connection: types.BusinessConnection):
         f"🔗 BUSINESS CONNECTION: id={connection.id}, "
         f"user_chat_id={getattr(connection, 'user_chat_id', None)}, "
         f"is_enabled={getattr(connection, 'is_enabled', None)}, "
-        f"can_reply={getattr(connection, 'can_reply', None)}, "
+        f"can_reply=getattr(connection, 'can_reply', None)}, "
         f"rights={getattr(connection, 'rights', None)}"
     )
 
