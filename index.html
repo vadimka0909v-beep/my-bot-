@@ -110,8 +110,8 @@ body.reading .topbar{display:none}
 .modal-section{margin-bottom:20px}
 .modal-section h4{font-family:var(--font-head);font-weight:600;font-size:.85rem;margin:0 0 10px;color:var(--gold-deep);text-transform:uppercase;letter-spacing:.5px}
 .theme-options,.font-options,.spacing-options{display:flex;gap:8px;flex-wrap:wrap}
-.theme-chip,.font-chip,.spacing-chip{padding:8px 14px;border-radius:20px;border:1px solid var(--card-border);background:var(--paper);color:var(--ink);cursor:pointer;font-family:var(--font-main);font-size:.88rem}
-.theme-chip.active,.font-chip.active,.spacing-chip.active{background:var(--gold);color:var(--paper);border-color:var(--gold)}
+.theme-chip,.font-chip,.spacing-chip,.pause-chip{padding:8px 14px;border-radius:20px;border:1px solid var(--card-border);background:var(--paper);color:var(--ink);cursor:pointer;font-family:var(--font-main);font-size:.88rem}
+.theme-chip.active,.font-chip.active,.spacing-chip.active,.pause-chip.active{background:var(--gold);color:var(--paper);border-color:var(--gold)}
 .font-chip{font-size:.95rem;padding:10px 16px}
 .font-chip[data-font="literata"]{font-family:'Literata',serif}
 .font-chip[data-font="playfair"]{font-family:'Playfair Display',serif}
@@ -190,6 +190,11 @@ body.reading .topbar{display:none}
       <button class="spacing-chip" data-spacing="normal">Обычно</button>
       <button class="spacing-chip" data-spacing="loose">Просторно</button>
     </div></div>
+    <div class="modal-section"><h4>Пауза для повторения</h4><div class="spacing-options">
+      <button class="pause-chip" data-pause="short">Короткая</button>
+      <button class="pause-chip" data-pause="normal">Обычная</button>
+      <button class="pause-chip" data-pause="long">Длинная</button>
+    </div></div>
   </div>
 </div>
 
@@ -263,7 +268,7 @@ function renderQuestion(item){
     if(part.type === 'verse'){
       html += '<div class="qa-verses"><div class="qa-verse"><div class="ref"><span>' + icon('verse') + esc(part.ref) + '</span>' + audioBtns(part.ref + '. ' + part.text) + '</div><span class="vtext">' + esc(part.text) + '</span></div></div>';
     } else if(part.type === 'answer'){
-      html += '<div class="block-title"><span class="tag">' + icon('answer') + 'Ответ</span>' + audioBtns('Ответ. ' + part.text) + '</div><p class="qa-answer">' + esc(part.text) + '</p>';
+      html += '<div class="block-title"><span class="tag">' + icon('answer') + 'Ответ</span>' + audioBtns(part.text) + '</div><p class="qa-answer">' + esc(part.text) + '</p>';
     } else if(part.type === 'note'){
       html += '<div class="qa-note"><div class="block-title"><span class="tag">' + icon('note') + 'Примечание</span>' + audioBtns(part.text) + '</div><span class="note-text">' + esc(part.text) + '</span></div>';
     }
@@ -453,31 +458,101 @@ function pickRussianVoice(){
   return ru[0];
 }
 
-function splitIntoPhrases(text){
-  const n = text.replace(/\s+/g,' ').trim();
-  const res = [];
-  let buf = '';
-  for(let i = 0; i < n.length; i++){
-    buf += n[i];
-    if('.!?…'.indexOf(n[i]) !== -1 && (!n[i+1] || n[i+1] === ' ')){
+/* ---- Книги Библии для озвучки ссылок ---- */
+var BOOKS = {'Быт':'Бытие','Исх':'Исход','Лев':'Левит','Чис':'Числа','Втор':'Второзаконие','Нав':'Иисус Навин','Суд':'Судей','Руф':'Руфь','1Цар':'Первая книга Царств','2Цар':'Вторая книга Царств','3Цар':'Третья книга Царств','4Цар':'Четвёртая книга Царств','1Парал':'Первая книга Паралипоменон','2Парал':'Вторая книга Паралипоменон','Ездр':'Ездра','Неем':'Неемия','Есф':'Есфирь','Иов':'Иов','Псал':'Псалом','Притч':'Притчи','Еккл':'Екклесиаст','Песн.п':'Песнь песней','Песн':'Песнь песней','Ис':'Исаия','Иер':'Иеремия','Плач':'Плач Иеремии','Иез':'Иезекииль','Дан':'Даниил','Ос':'Осия','Иоил':'Иоиль','Ам':'Амос','Авд':'Авдий','Иона':'Иона','Мих':'Михей','Наум':'Наум','Авв':'Аввакум','Соф':'Софония','Агг':'Аггей','Зах':'Захария','Мал':'Малахия','Матф':'От Матфея','Марк':'От Марка','Лук':'От Луки','Иоан':'От Иоанна','Деян':'Деяния','Иак':'Иакова','1Петр':'Первое Петра','2Петр':'Второе Петра','1Иоан':'Первое Иоанна','2Иоан':'Второе Иоанна','3Иоан':'Третье Иоанна','Иуд':'Иуды','Римл':'Римлянам','1Кор':'Первое Коринфянам','2Кор':'Второе Коринфянам','Гал':'Галатам','Еф':'Ефесянам','Фил':'Филиппийцам','Кол':'Колоссянам','1Фес':'Первое Фессалоникийцам','2Фес':'Второе Фессалоникийцам','1Тим':'Первое Тимофею','2Тим':'Второе Тимофею','Тит':'Титу','Евр':'Евреям','Откр':'Откровение'};
+
+function refSpeech(book, ch, v1, v2){
+  var name = BOOKS[book];
+  if(!name) return null;
+  var s = (book === 'Псал') ? name + ' ' + ch : name + ', глава ' + ch;
+  if(v1) s += ', ' + (v2 ? 'стихи ' + v1 + ' по ' + v2 : 'стих ' + v1);
+  return s;
+}
+
+/* Убирает сноски в скобках (источники, ссылки), если в них есть цифры или «Там же» */
+function removeCitations(t){
+  var out = '', buf = '', depth = 0;
+  for(var i = 0; i < t.length; i++){
+    var c = t[i];
+    if(c === '('){ if(depth === 0) buf = ''; depth++; buf += c; }
+    else if(c === ')' && depth > 0){
+      buf += c; depth--;
+      if(depth === 0){ if(!/\d|Там же|Осн\.Ист|Б\.б\./.test(buf)) out += buf; buf = ''; }
+    }
+    else if(depth > 0){ buf += c; }
+    else out += c;
+  }
+  return out + buf;
+}
+
+var REF_TAIL = /(?:\s*(?:\d?[А-Яа-яЁё]+\.п\.\s?|\d?[А-Яа-яЁё]+\.)\d+(?::\d+(?:[-–]\d+)?)?\.?)+\s*$/;
+var REF_RE = /(\d?[А-Яа-яЁё]+\.п\.\s?|\d?[А-Яа-яЁё]+\.)(\d+)(?::(\d+)(?:[-–](\d+))?)?(?:\s?гл\.)?/g;
+
+function cleanForSpeech(t){
+  t = t.replace(/⟹/g, ', затем, ');
+  t = removeCitations(t);
+  t = t.replace(/[«»“”"]/g, '');
+  t = t.replace(/\.{3}|…/g, ', ');
+  t = t.replace(/\s+—\s+/g, ', ');
+  t = t.replace(/Е\.\s?Г\.\s?Вайт/g, 'Елена Вайт');
+  t = t.replace(/В\.\s?А\.\s?Шелков/g, 'Владимир Андреевич Шелков');
+  t = t.replace(/(^|[\s(])[Аа]п\.\s?/g, '$1апостол ');
+  t = t.replace(/\s+([.,;:!?])/g, '$1');
+  /* хвост из одних ссылок на стихи убираем */
+  for(var k = 0; k < 3 && REF_TAIL.test(t); k++){
+    t = t.replace(REF_TAIL, '').trim().replace(/[,;:]+$/, '');
+    if(t && !/[.!?]$/.test(t)) t += '.';
+  }
+  /* остальные ссылки произносим словами */
+  t = t.replace(REF_RE, function(m, b, ch, v1, v2){ return refSpeech(b.replace(/\.\s?$/, ''), ch, v1, v2) || m; });
+  t = t.replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/\s+([.,;:!?])/g, '$1');
+  return t.trim();
+}
+
+function wc(s){ return s.trim().split(/\s+/).length; }
+
+function splitAfter(s, chars){
+  var res = [], buf = '';
+  for(var i = 0; i < s.length; i++){
+    buf += s[i];
+    if(chars.indexOf(s[i]) !== -1 && (i + 1 >= s.length || s[i + 1] === ' ')){
       if(buf.trim()) res.push(buf.trim());
       buf = '';
     }
   }
   if(buf.trim()) res.push(buf.trim());
-  const out = [];
-  res.forEach(function(p){
-    if(p.length > 200){
-      let sub = '';
-      for(let i = 0; i < p.length; i++){
-        sub += p[i];
-        if(';:,'.indexOf(p[i]) !== -1 && (!p[i+1] || p[i+1] === ' ')){
-          if(sub.trim()) out.push(sub.trim());
-          sub = '';
-        }
-      }
-      if(sub.trim()) out.push(sub.trim());
-    } else out.push(p);
+  return res;
+}
+
+function breakLong(s, max){
+  var w = s.split(/\s+/);
+  if(w.length <= max) return [s];
+  var n = Math.ceil(w.length / max), size = Math.ceil(w.length / n), res = [];
+  for(var i = 0; i < w.length; i += size) res.push(w.slice(i, i + size).join(' '));
+  return res;
+}
+
+/* Короткие куски (4–12 слов) для повторения вслух */
+function chunkForRepeat(text){
+  var out = [];
+  splitAfter(text, '.!?').forEach(function(sent){
+    var pieces = splitAfter(sent, ',;:'), merged = [], cur = '';
+    pieces.forEach(function(p){
+      cur = cur ? cur + ' ' + p : p;
+      if(wc(cur) >= 4){ merged.push(cur); cur = ''; }
+    });
+    if(cur){ if(merged.length) merged[merged.length - 1] += ' ' + cur; else merged.push(cur); }
+    merged.forEach(function(m){ breakLong(m, 12).forEach(function(x){ out.push(x); }); });
+  });
+  return out;
+}
+
+/* Для обычного прослушивания: предложения целиком */
+function chunkForListen(text){
+  var out = [];
+  splitAfter(text, '.!?').forEach(function(sent){
+    if(sent.length > 220) splitAfter(sent, ',;:').forEach(function(x){ out.push(x); });
+    else out.push(sent);
   });
   return out;
 }
@@ -488,32 +563,29 @@ function stopSpeaking(){
   currentBtn = null;
 }
 
+var pauseFactor = 1;
+
 function speakText(text, btn, mode){
   if(!synth) return;
   if(currentBtn === btn){ stopSpeaking(); return; }
   stopSpeaking();
   currentBtn = btn;
   btn.classList.add('speaking');
-  const voice = pickRussianVoice();
-  const phrases = splitIntoPhrases(text);
-  const repeat = mode === 'repeat';
-  let i = 0;
+  var voice = pickRussianVoice();
+  var clean = cleanForSpeech(text);
+  var repeat = mode === 'repeat';
+  var chunks = repeat ? chunkForRepeat(clean) : chunkForListen(clean);
+  var i = 0;
   function finish(){ btn.classList.remove('speaking'); if(currentBtn === btn) currentBtn = null; }
   function next(){
     if(currentBtn !== btn) return;
-    if(i >= phrases.length){ finish(); return; }
-    const phrase = phrases[i++];
-    const u = new SpeechSynthesisUtterance(phrase);
-    u.lang = 'ru-RU'; u.rate = repeat ? 0.85 : 0.88; u.pitch = 1; u.volume = 1;
+    if(i >= chunks.length){ finish(); return; }
+    var phrase = chunks[i++];
+    var u = new SpeechSynthesisUtterance(phrase);
+    u.lang = 'ru-RU'; u.rate = repeat ? 0.85 : 0.92; u.pitch = 1; u.volume = 1;
     if(voice) u.voice = voice;
     u.onend = function(){
-      let pause;
-      if(repeat){
-        const words = phrase.split(/\s+/).length;
-        pause = Math.max(1800, Math.min(5000, words * 450));
-      } else if(/[.!?…]$/.test(phrase)) pause = 350;
-      else if(/[;:]$/.test(phrase)) pause = 250;
-      else pause = 180;
+      var pause = repeat ? Math.round((900 + wc(phrase) * 500) * pauseFactor) : (/[.!?]$/.test(phrase) ? 350 : 200);
       setTimeout(next, pause);
     };
     u.onerror = finish;
@@ -521,6 +593,20 @@ function speakText(text, btn, mode){
   }
   next();
 }
+
+/* Настройка длины паузы */
+function applyPause(p){
+  pauseFactor = p === 'short' ? 0.7 : (p === 'long' ? 1.6 : 1);
+  document.querySelectorAll('.pause-chip').forEach(function(c){ c.classList.toggle('active', c.dataset.pause === p); });
+  try { localStorage.setItem('beseda_pause', p); } catch(e){}
+}
+document.querySelectorAll('.pause-chip').forEach(function(c){
+  c.addEventListener('click', function(){ applyPause(c.dataset.pause); });
+});
+var _savedPause = 'normal';
+try { _savedPause = localStorage.getItem('beseda_pause') || 'normal'; } catch(e){}
+applyPause(_savedPause);
+
 </script>
 </body>
 </html>
