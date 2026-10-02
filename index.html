@@ -1122,20 +1122,47 @@ function pickRussianVoice(){
   return ru[0];
 }
 
+/* Разбивка текста на фразы БЕЗ lookbehind — работает во всех браузерах */
 function splitIntoPhrases(text){
-  const parts = text.replace(/\s+/g,' ').split(/(?<=[.!?…])\s+/);
+  const normalized = text.replace(/\s+/g,' ').trim();
   const result = [];
-  parts.forEach(p=>{
-    const t = p.trim();
-    if(!t) return;
-    if(t.length > 200){
-      const sub = t.split(/(?<=[;:,])\s+/);
-      sub.forEach(s=>{ if(s.trim()) result.push(s.trim()); });
+  let buffer = '';
+  for(let i = 0; i < normalized.length; i++){
+    const ch = normalized[i];
+    buffer += ch;
+    if('.!?…'.indexOf(ch) !== -1){
+      const next = normalized[i+1];
+      if(!next || next === ' '){
+        const t = buffer.trim();
+        if(t) result.push(t);
+        buffer = '';
+      }
+    }
+  }
+  if(buffer.trim()) result.push(buffer.trim());
+
+  const final = [];
+  result.forEach(p=>{
+    if(p.length > 200){
+      let sub = '';
+      for(let i = 0; i < p.length; i++){
+        const ch = p[i];
+        sub += ch;
+        if(';:,'.indexOf(ch) !== -1){
+          const next = p[i+1];
+          if(!next || next === ' '){
+            const t = sub.trim();
+            if(t) final.push(t);
+            sub = '';
+          }
+        }
+      }
+      if(sub.trim()) final.push(sub.trim());
     } else {
-      result.push(t);
+      final.push(p);
     }
   });
-  return result;
+  return final;
 }
 
 function stopSpeaking(){
