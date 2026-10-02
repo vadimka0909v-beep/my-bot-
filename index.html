@@ -153,6 +153,7 @@ body.reading .topbar{display:none}
       <button class="r-btn" id="backBtn" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
       <div class="r-title" id="readerTitle">Беседа</div>
       <button class="r-btn" id="tocBtn" aria-label="Оглавление"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+      <button class="r-btn" id="settingsBtn2" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/><circle cx="12" cy="12" r="4"/></svg></button>
     </div>
     <div class="reader-content" id="readerContent"></div>
   </div>
@@ -409,6 +410,7 @@ document.getElementById('backBtn').addEventListener('click', goHome);
 document.getElementById('homeBtn').addEventListener('click', goHome);
 document.getElementById('tocBtn').addEventListener('click', function(){ if(currentBeseda) openModal('tocModal'); });
 document.getElementById('settingsBtn').addEventListener('click', function(){ openModal('settingsModal'); });
+document.getElementById('settingsBtn2').addEventListener('click', function(){ openModal('settingsModal'); });
 
 if(tg){
   try {
