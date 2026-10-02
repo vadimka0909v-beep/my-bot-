@@ -6,7 +6,7 @@
 <title>Беседы</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Literata:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Literata:ital,wght@0,400;0,500;0,600;1,400&family=Georgia&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --paper:#efe4c9;
@@ -20,51 +20,100 @@
     --card-bg:#f7f0dc;
     --card-border:#d8c79a;
     --shadow: 0 2px 8px rgba(51,42,28,.12);
-    --radius: 4px;
+    --radius: 6px;
+    --font-main:'Literata', Georgia, serif;
   }
+
+  /* === ТЕМЫ === */
+  body.theme-dark{
+    --paper:#1a1d24;
+    --paper-2:#232730;
+    --ink:#e8e3d5;
+    --ink-soft:#b0a894;
+    --gold:#d4a859;
+    --gold-deep:#e8bc6a;
+    --verse:#8ec5a8;
+    --verse-bg:#2a3833;
+    --card-bg:#242830;
+    --card-border:#3a3f4a;
+    --shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
+  body.theme-minimal{
+    --paper:#fafafa;
+    --paper-2:#f0f0f0;
+    --ink:#1a1a1a;
+    --ink-soft:#6a6a6a;
+    --gold:#b0873a;
+    --gold-deep:#8a6928;
+    --verse:#4a6b5c;
+    --verse-bg:#eef1ef;
+    --card-bg:#ffffff;
+    --card-border:#e0e0e0;
+    --shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+
+  /* === ШРИФТЫ === */
+  body.font-literata{ --font-main:'Literata', Georgia, serif; }
+  body.font-georgia{ --font-main:Georgia, 'Times New Roman', serif; }
+  body.font-ptserif{ --font-main:'PT Serif', Georgia, serif; }
+  body.font-inter{ --font-main:'Inter', system-ui, -apple-system, sans-serif; }
+
+  /* === ИНТЕРВАЛЫ === */
+  body.spacing-compact{ --line-height:1.5; }
+  body.spacing-normal{ --line-height:1.75; }
+  body.spacing-loose{ --line-height:2.05; }
+
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
   body{
     background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-main);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    transition: background .25s, color .25s;
+  }
+  body:not(.theme-minimal){
     background-image:
       radial-gradient(circle at 15% 8%, rgba(255,255,255,.25), transparent 40%),
       radial-gradient(circle at 85% 92%, rgba(0,0,0,.05), transparent 45%);
-    color:var(--ink);
-    font-family:'Literata', Georgia, serif;
-    -webkit-font-smoothing:antialiased;
-    min-height:100vh;
   }
   a{color:var(--gold-deep);}
 
+  /* === TOPBAR === */
   .topbar{
-    position:sticky; top:0; z-index:20;
+    position:sticky; top:0; z-index:30;
     background:var(--paper-2);
     border-bottom:1px solid var(--card-border);
     padding:10px 14px;
     display:flex; align-items:center; justify-content:space-between; gap:10px;
+    backdrop-filter:blur(8px);
   }
   .brand{
     font-family:'Fraunces', Georgia, serif;
-    font-weight:600; font-size:1.02rem; letter-spacing:.2px;
+    font-weight:600; font-size:1rem;
     display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none;
   }
   .brand .mark{
-    width:22px;height:22px;border-radius:50%;
+    width:24px;height:24px;border-radius:50%;
     background:var(--gold); color:var(--paper);
     display:flex;align-items:center;justify-content:center;
-    font-family:'Fraunces',serif; font-size:.78rem; font-weight:700;
+    font-family:'Fraunces',serif; font-size:.8rem; font-weight:700;
   }
-  .font-controls{display:flex; align-items:center; gap:6px;}
-  .font-controls button{
-    width:32px; height:32px; border-radius:50%;
+  .top-actions{display:flex; align-items:center; gap:6px;}
+  .icon-btn{
+    width:34px; height:34px; border-radius:50%;
     border:1px solid var(--card-border); background:var(--card-bg);
-    color:var(--ink); font-family:'Fraunces',serif; font-weight:600; font-size:1rem;
-    cursor:pointer;
+    color:var(--ink); font-family:'Fraunces',serif; font-weight:600; font-size:.95rem;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition: background .15s, transform .1s;
   }
-  .font-controls button:active{background:var(--gold); color:var(--paper);}
+  .icon-btn:active{transform:scale(.92);}
+  .icon-btn svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
   .font-label{font-size:.72rem; color:var(--ink-soft); width:34px; text-align:center;}
 
-  .wrap{max-width:640px; margin:0 auto; padding:22px 18px 60px;}
+  /* === WRAP === */
+  .wrap{max-width:640px; margin:0 auto; padding:22px 18px 80px;}
   .home-hero{text-align:center; padding:18px 6px 26px;}
   .home-hero .eyebrow{color:var(--gold-deep); font-size:.82rem; letter-spacing:.3px;}
   .home-hero h1{
@@ -73,10 +122,11 @@
   }
   .home-hero p{color:var(--ink-soft); font-size:.95rem; margin:0;}
 
+  /* === CARDS list === */
   .beseda-list{display:flex; flex-direction:column; gap:14px;}
   .beseda-card{
     background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius);
-    padding:18px 18px; cursor:pointer; box-shadow:var(--shadow);
+    padding:18px; cursor:pointer; box-shadow:var(--shadow);
     display:flex; align-items:center; gap:14px;
     transition:transform .12s ease;
   }
@@ -90,82 +140,278 @@
   }
   .beseda-card .txt p{margin:0; color:var(--ink-soft); font-size:.88rem;}
 
+  /* === READER === */
   .reader{display:none;}
   .reader.active{display:block;}
   .home{display:block;}
   .home.hidden{display:none;}
 
-  .back-row{display:flex; align-items:center; gap:8px; margin-bottom:8px; cursor:pointer; color:var(--gold-deep); font-size:.9rem;}
-  .back-row .arrow{font-size:1.1rem;}
-
-  .r-header{padding:6px 0 20px; border-bottom:1px solid var(--card-border); margin-bottom:22px;}
-  .r-header .eyebrow{color:var(--gold-deep); font-size:.8rem;}
-  .r-header h1{
-    font-family:'Fraunces', serif; font-weight:600; font-size:1.55rem; margin:.25em 0 .2em; line-height:1.2;
+  /* Прогресс-бар */
+  .progress-bar{
+    position:fixed; top:0; left:0; height:3px;
+    background:linear-gradient(90deg, var(--gold-deep), var(--gold));
+    width:0%; z-index:100;
+    transition:width .1s ease-out;
   }
-  .r-header .subtitle{font-style:italic; color:var(--ink-soft); font-size:.98rem;}
+
+  /* Шапка читалки */
+  .reader-header{
+    position:sticky; top:0; z-index:20;
+    background:var(--paper-2);
+    border-bottom:1px solid var(--card-border);
+    padding:10px 12px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .reader-header .r-btn{
+    width:38px; height:38px; border-radius:50%;
+    border:1px solid var(--card-border); background:var(--card-bg);
+    color:var(--ink); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+    transition: background .15s, transform .1s;
+  }
+  .reader-header .r-btn:active{transform:scale(.92);}
+  .reader-header .r-btn svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+  .reader-header .r-title{
+    flex:1; min-width:0;
+    font-family:'Fraunces', serif; font-weight:600; font-size:.95rem;
+    text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    color:var(--ink);
+  }
+
+  .r-header{display:none;} /* старый скрываем */
+
+  /* Content */
+  .reader-content{padding:22px 18px 80px; max-width:640px; margin:0 auto;}
+  .r-big-title{
+    font-family:'Fraunces', serif; font-weight:600; font-size:1.55rem;
+    margin:0 0 .2em; line-height:1.2; text-align:center;
+  }
+  .r-big-eyebrow{
+    text-align:center; color:var(--gold-deep); font-size:.8rem; margin-bottom:6px;
+  }
+  .r-big-subtitle{
+    text-align:center; font-style:italic; color:var(--ink-soft); font-size:.98rem;
+    padding-bottom:20px; border-bottom:1px solid var(--card-border); margin-bottom:22px;
+  }
 
   .block-label{
     font-family:'Fraunces', serif; font-weight:600; color:var(--gold-deep);
-    font-size:.98rem; margin:0 0 8px;
+    font-size:.98rem; margin:0 0 10px;
   }
   .intro-block, .conclusion-block{
     background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius);
     padding:16px 18px; margin-bottom:26px; box-shadow:var(--shadow);
   }
-  .intro-block p, .conclusion-block p{margin:0 0 .8em; line-height:1.65;}
+  .intro-block p, .conclusion-block p{margin:0 0 .8em; line-height:var(--line-height,1.65);}
   .intro-block p:last-child, .conclusion-block p:last-child{margin-bottom:0;}
 
   .qa-list{display:flex; flex-direction:column; gap:18px; margin-bottom:28px;}
+
+  /* Двойная рамка у карточек */
   .qa-card{
-    background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius);
-    border-left:4px solid var(--gold); padding:16px 18px 18px; box-shadow:var(--shadow);
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    padding:18px 18px 18px;
+    box-shadow:var(--shadow);
+    position:relative;
+    outline:1px solid var(--gold);
+    outline-offset:-6px;
+    outline-opacity:.5;
   }
-  .qa-num{
-    display:inline-block; font-family:'Fraunces', serif; font-weight:700;
-    color:var(--gold-deep); font-size:.85rem; margin-bottom:6px;
+  .qa-card::before{
+    content:"";
+    position:absolute; inset:6px;
+    border:1px solid var(--gold);
+    opacity:.25;
+    border-radius:3px;
+    pointer-events:none;
   }
-  .qa-q{font-weight:600; line-height:1.5; margin:0 0 10px;}
 
-  .qa-answer{line-height:1.7; margin:0 0 10px;}
-  .qa-answer .lbl{font-weight:700; color:var(--ink);}
+  /* Кружок с номером */
+  .qa-num-wrap{
+    display:flex; align-items:center; gap:10px; margin-bottom:10px;
+  }
+  .qa-num-circle{
+    width:34px; height:34px; border-radius:50%;
+    background:var(--gold); color:var(--paper);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces', serif; font-weight:700; font-size:1rem;
+    flex-shrink:0;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+  }
+  .qa-num-label{
+    font-family:'Fraunces', serif; font-weight:600;
+    color:var(--gold-deep); font-size:.82rem; letter-spacing:.3px;
+    text-transform:uppercase;
+  }
 
-  .qa-verses{margin:0 0 10px; padding-left:12px; border-left:2px solid var(--verse);}
+  .qa-q{font-weight:600; line-height:1.5; margin:0 0 12px; font-size:1.02rem;}
+
+  /* Стильные полупрозрачные иконки */
+  .block-icon{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:20px; height:20px; margin-right:6px;
+    opacity:.55;
+    vertical-align:-3px;
+  }
+  .block-icon svg{
+    width:100%; height:100%;
+    stroke:currentColor; fill:none;
+    stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;
+  }
+
+  .qa-answer{line-height:var(--line-height,1.7); margin:0 0 12px;}
+  .qa-answer .lbl{
+    font-weight:700; color:var(--gold-deep);
+    display:inline-flex; align-items:center;
+  }
+
+  .qa-verses{
+    margin:0 0 12px; padding-left:14px;
+    border-left:2px solid var(--verse);
+  }
   .qa-verse{margin-bottom:8px;}
   .qa-verse:last-child{margin-bottom:0;}
   .qa-verse .ref{
-    display:block; font-size:.78rem; color:var(--verse); font-weight:600; margin-bottom:2px;
+    display:flex; align-items:center;
+    font-size:.78rem; color:var(--verse); font-weight:600; margin-bottom:3px;
     text-transform:uppercase; letter-spacing:.3px;
   }
   .qa-verse .vtext{font-size:.92rem; color:var(--ink-soft); font-style:italic; line-height:1.55;}
 
   .qa-note{
     background:var(--verse-bg); border-radius:var(--radius);
-    padding:10px 12px; margin:0 0 10px; font-size:.93rem; line-height:1.6; color:var(--ink);
+    padding:11px 13px; margin:0 0 12px; font-size:.93rem;
+    line-height:var(--line-height,1.6); color:var(--ink);
   }
-  .qa-note .tag{display:block; font-size:.72rem; text-transform:uppercase; letter-spacing:.4px; color:var(--verse); font-weight:600; margin-bottom:3px;}
+  .qa-note .tag{
+    display:inline-flex; align-items:center;
+    font-size:.72rem; text-transform:uppercase; letter-spacing:.4px;
+    color:var(--verse); font-weight:600; margin-bottom:4px;
+  }
 
   .qa-retell{
     border:1.5px dashed var(--gold);
     border-radius:var(--radius);
-    padding:11px 13px; margin-top:8px;
-    font-size:.95rem; line-height:1.6; background:rgba(163,118,42,.06);
+    padding:11px 13px; margin-top:10px;
+    font-size:.95rem; line-height:var(--line-height,1.6);
+    background:rgba(163,118,42,.06);
   }
-  .qa-retell + .qa-retell{margin-top:8px;}
-  .qa-retell .tag{display:block; font-size:.74rem; text-transform:uppercase; letter-spacing:.4px; color:var(--gold-deep); font-weight:700; margin-bottom:4px;}
+  .qa-retell + .qa-retell{margin-top:10px;}
+  .qa-retell .tag{
+    display:inline-flex; align-items:center;
+    font-size:.74rem; text-transform:uppercase; letter-spacing:.4px;
+    color:var(--gold-deep); font-weight:700; margin-bottom:4px;
+  }
 
   .thoughts-list{
     background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius);
     padding:16px 18px; margin-bottom:22px; box-shadow:var(--shadow);
   }
   .thoughts-list ol{margin:0; padding-left:20px;}
-  .thoughts-list li{margin-bottom:8px; line-height:1.6;}
+  .thoughts-list li{margin-bottom:8px; line-height:var(--line-height,1.6);}
   .thoughts-list li:last-child{margin-bottom:0;}
 
   .final-q{
     text-align:center; font-style:italic; color:var(--ink-soft);
     padding:18px 10px 4px; font-size:1rem;
   }
+
+  /* Кнопка «вверх» внизу */
+  .to-top{
+    position:fixed; right:18px; bottom:18px;
+    width:42px; height:42px; border-radius:50%;
+    background:var(--gold); color:var(--paper);
+    border:none; cursor:pointer;
+    display:none; align-items:center; justify-content:center;
+    box-shadow: 0 3px 10px rgba(0,0,0,.25);
+    z-index:50;
+    transition: transform .15s;
+  }
+  .to-top.show{display:flex;}
+  .to-top:active{transform:scale(.9);}
+  .to-top svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round;}
+
+  /* === МОДАЛЬНЫЕ ОКНА === */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.5);
+    display:none; align-items:center; justify-content:center;
+    z-index:200; padding:20px;
+    backdrop-filter:blur(3px);
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:var(--card-bg); border:1px solid var(--card-border);
+    border-radius:10px; max-width:420px; width:100%;
+    max-height:80vh; overflow-y:auto;
+    box-shadow:0 10px 40px rgba(0,0,0,.3);
+    padding:20px;
+  }
+  .modal h3{
+    font-family:'Fraunces', serif; font-weight:600; font-size:1.2rem;
+    margin:0 0 16px; color:var(--ink);
+    display:flex; align-items:center; gap:8px;
+  }
+  .modal .close-btn{
+    float:right; background:none; border:none; cursor:pointer;
+    font-size:1.4rem; color:var(--ink-soft); line-height:1; padding:0 4px;
+  }
+  .modal-section{margin-bottom:18px;}
+  .modal-section h4{
+    font-family:'Fraunces', serif; font-weight:600; font-size:.92rem;
+    margin:0 0 8px; color:var(--gold-deep);
+    text-transform:uppercase; letter-spacing:.5px;
+  }
+  .theme-options, .font-options, .spacing-options{
+    display:flex; gap:8px; flex-wrap:wrap;
+  }
+  .theme-chip, .font-chip, .spacing-chip{
+    padding:8px 14px; border-radius:20px;
+    border:1px solid var(--card-border); background:var(--paper);
+    color:var(--ink); cursor:pointer;
+    font-family:var(--font-main); font-size:.88rem;
+    transition: all .15s;
+  }
+  .theme-chip.active, .font-chip.active, .spacing-chip.active{
+    background:var(--gold); color:var(--paper);
+    border-color:var(--gold);
+  }
+  .font-chip{font-size:.95rem; padding:10px 16px;}
+  .font-chip[data-font="literata"]{font-family:'Literata', Georgia, serif;}
+  .font-chip[data-font="georgia"]{font-family:Georgia, serif;}
+  .font-chip[data-font="ptserif"]{font-family:'PT Serif', serif;}
+  .font-chip[data-font="inter"]{font-family:'Inter', sans-serif;}
+
+  /* Оглавление */
+  .toc-list{display:flex; flex-direction:column; gap:6px;}
+  .toc-item{
+    padding:10px 12px; border-radius:6px;
+    background:var(--paper); border:1px solid var(--card-border);
+    color:var(--ink); cursor:pointer; font-size:.9rem;
+    display:flex; align-items:center; gap:10px;
+    text-align:left;
+  }
+  .toc-item:active{background:var(--gold); color:var(--paper);}
+  .toc-item .num{
+    width:26px; height:26px; border-radius:50%;
+    background:var(--gold); color:var(--paper);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:.78rem; flex-shrink:0;
+  }
+
+  /* Кнопка озвучки */
+  .speak-btn{
+    background:none; border:none; cursor:pointer;
+    color:var(--gold-deep); opacity:.6;
+    padding:4px; margin-left:6px;
+    display:inline-flex; align-items:center;
+    vertical-align:middle;
+  }
+  .speak-btn:active{opacity:1;}
+  .speak-btn svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+  .speak-btn.speaking{opacity:1; color:var(--gold);}
 
   @media (min-width:720px){
     .wrap{padding-top:30px;}
@@ -174,12 +420,14 @@
 </head>
 <body>
 
+<div class="progress-bar" id="progressBar"></div>
+
 <div class="topbar">
   <div class="brand" id="homeBtn"><span class="mark">Б</span><span>Беседы</span></div>
-  <div class="font-controls">
-    <button id="fMinus" aria-label="Уменьшить шрифт">A-</button>
-    <span class="font-label" id="fLabel">100%</span>
-    <button id="fPlus" aria-label="Увеличить шрифт">A+</button>
+  <div class="top-actions">
+    <button class="icon-btn" id="settingsBtn" aria-label="Настройки">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
   </div>
 </div>
 
@@ -195,30 +443,82 @@
   </div>
 
   <div class="reader" id="readerScreen">
-    <div class="back-row" id="backBtn"><span class="arrow">←</span><span>Все беседы</span></div>
-    <div id="readerContent"></div>
+    <div class="reader-header">
+      <button class="r-btn" id="backBtn" aria-label="Назад">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+      <div class="r-title" id="readerTitle">Беседа</div>
+      <button class="r-btn" id="tocBtn" aria-label="Оглавление">
+        <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="reader-content" id="readerContent"></div>
   </div>
 
 </div>
 
+<button class="to-top" id="toTop" aria-label="Вверх">
+  <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<!-- Модалка настроек -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <button class="close-btn" data-close>&times;</button>
+    <h3>⚙️ Настройки</h3>
+
+    <div class="modal-section">
+      <h4>Тема</h4>
+      <div class="theme-options">
+        <button class="theme-chip" data-theme="light">📜 Пергамент</button>
+        <button class="theme-chip" data-theme="dark">🌙 Ночная</button>
+        <button class="theme-chip" data-theme="minimal">⚪ Минимал</button>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <h4>Шрифт</h4>
+      <div class="font-options">
+        <button class="font-chip" data-font="literata">Literata</button>
+        <button class="font-chip" data-font="georgia">Georgia</button>
+        <button class="font-chip" data-font="ptserif">PT Serif</button>
+        <button class="font-chip" data-font="inter">Inter</button>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <h4>Размер текста</h4>
+      <div class="font-controls" style="display:flex; align-items:center; gap:10px;">
+        <button class="icon-btn" id="fMinus">A-</button>
+        <span class="font-label" id="fLabel" style="flex:1; text-align:center; width:auto;">100%</span>
+        <button class="icon-btn" id="fPlus">A+</button>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <h4>Интервал</h4>
+      <div class="spacing-options">
+        <button class="spacing-chip" data-spacing="compact">Плотно</button>
+        <button class="spacing-chip" data-spacing="normal">Обычно</button>
+        <button class="spacing-chip" data-spacing="loose">Просторно</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка оглавления -->
+<div class="modal-overlay" id="tocModal">
+  <div class="modal">
+    <button class="close-btn" data-close>&times;</button>
+    <h3>☰ Оглавление</h3>
+    <div class="toc-list" id="tocList"></div>
+  </div>
+</div>
+
 <script>
-/*
-  Структура вопроса:
-  {
-    n: номер,
-    q: текст вопроса,
-    parts: [
-      {type:'verse', ref, text},   // отдельная цитата из Библии — так, как оформлена в книге
-      {type:'answer', text},       // текст после слова "Ответ." в книге
-      {type:'note', text}          // текст после слова "Примеч." в книге
-    ]
-    // порядок parts повторяет порядок в книге для каждого конкретного вопроса
-  }
-  Блок "для пересказать" строится автоматически:
-   - если есть part типа 'answer' -> блок "Ответ для пересказать" (retellAnswer)
-   - если есть part типа 'note'   -> блок "Примечание для пересказать" (retellNote)
-   - если в вопросе только 'verse' (без answer и note) -> пересказа нет вообще
-*/
+/* =========================================================
+   ДАННЫЕ БЕСЕД
+   ========================================================= */
 
 const DATA = {
   b10: {
@@ -243,43 +543,43 @@ const DATA = {
         parts:[
           {type:'answer', text:`«На правой и левой стороне наперсника размещались два больших, ослепительного блеска, камня. Они известны под названием урима и туммима. Посредством этих камней Бог через первосвященника сообщал Свою волю. Когда возникали различные вопросы и с ними приходили пред лицо Божье, и если драгоценный камень, находящийся по правую сторону, окружало сияние света, то это обозначало Божественное согласие или одобрение, но если камень, находящийся по левую сторону, покрывало теневое облако, это являлось доказательством Божественного несогласия или неодобрения» (Патр.и пр., гл.30, Скин.и служ.в ней, с.335/351).`}
         ],
-        retellAnswer:`На правой и левой сторонах наперсника были вставлены два больших сверкающих камня — урим и туммим. Через них Бог сообщал первосвященнику Свою волю: когда к Нему приходили с каким-либо вопросом, и камень с правой стороны озарялся светом — это означало Божье согласие и одобрение; а если камень с левой стороны покрывался тенью — это было доказательством того, что Бог не одобряет и не согласен с этим делом.` },
+        retellAnswer:`На правой и левой сторонах наперсника были два больших сверкающих камня — урим и туммим. Через них Бог сообщал первосвященнику Свою волю: когда приходили с вопросом, и правый камень озарялся светом — это значило Божье согласие и одобрение; а если левый камень покрывался тенью — Бог не одобряет это дело.` },
       { n:3, q:`А о чём говорят нам слова: «на наперсник судный возложи урим и туммим, и они будут у сердца Ааронова, когда будет он входить во святилище пред лицо Господне; и будет Аарон всегда носить суд сынов Израилевых у сердца своего пред лицом Господним» (Исх.28:30)?`,
         parts:[
           {type:'answer', text:`Совершая суд света в разрешении всяких вопросов как общецерковного, так и личного характера, служители Сиона не имеют права допускать небрежность или проявлять безучастное, равнодушное отношение к делу. Ответственные за дело Божье, они сердечно, кровно заинтересованы в господстве уставов неба на земле, чтобы воля Божья была на земле, как на небе, для духовного благополучия всей Церкви в целом, и каждого члена в отдельности. Иез.44:23-24. Втор.1:17 (Иов.38:33. Матф.6:10).`},
           {type:'verse', ref:"Иез.44:23-24", text:`Они должны учить народ Мой отличать священное от несвященного и объяснять им, что нечисто и что чисто. При спорных делах они должны присутствовать в суде и по уставам Моим судить их, и наблюдать законы Мои и постановления Мои о всех праздниках Моих и свято хранить субботы Мои.`},
           {type:'verse', ref:"Втор.1:17", text:`Не различайте лиц на суде, как малого, так и великого выслушивайте: не бойтесь лица человеческого, ибо суд — дело Божие; а дело, которое для вас трудно, доводите до меня, и я выслушаю его.`}
         ],
-        retellAnswer:`Разрешая любые вопросы — как общецерковные, так и личные, — служители Сиона не имеют права относиться к делу небрежно или равнодушно. Они несут перед Богом живую, сердечную ответственность за то, чтобы воля Божья исполнялась на земле так же, как и на небе, ради духовного блага всей Церкви в целом и каждого её члена в отдельности.` },
+        retellAnswer:`Разрешая любые вопросы — общецерковные и личные — служители Сиона не имеют права относиться к делу небрежно или равнодушно. Они несут перед Богом живую, сердечную ответственность за то, чтобы воля Божья исполнялась на земле, как на небе, ради духовного блага всей Церкви и каждого её члена.` },
       { n:4, q:`Какое наставление судьям дал в своё время царь Иосафат?`,
         parts:[
           {type:'verse', ref:"2Парал.19:6-7", text:`И сказал судьям: смотрите, что вы делаете; вы творите не суд человеческий, но суд Господа; и Он с вами в деле суда. Итак да будет страх Господень на вас: действуйте осмотрительно; ибо нет у Господа, Бога нашего, неправды, ни лицеприятия, ни мздоимства.`},
           {type:'note', text:`Судьи должны быть справедливыми в деле суда, проявляя характер Небесного Судьи, Который совершает правосудие по мотиву любви (Откр.3:19).`}
         ],
-        retellNote:`Судьи должны быть справедливыми в деле суда, отражая характер Небесного Судьи, Который вершит правосудие по побуждению любви.` },
+        retellNote:`Судьи должны быть справедливыми, отражая характер Небесного Судьи, Который вершит правосудие по побуждению любви.` },
       { n:5, q:`Что говорил В.А.Шелков в проповеди об уриме и туммиме?`,
         parts:[
           {type:'answer', text:`«Урим и туммим носил первосвященник на наперснике судном на груди у сердца своего вместе с 12-ю именами сынов Израилевых, написанных на 12-ти драгоценных камнях. Через урим и туммим узнавалась воля Божья о том или ином предприятии. Бог отвечал вопрошающему, свет это или тьма, угодно это Ему или не угодно. Если Бог одобрял, разрешал, говорил «да», то свет появлялся в правом камне — уриме, если же это предприятие было не угодно Ему, то туманное облако появлялось в левом камне — туммиме» (Сб.пр. В.А.Ш., VIII, Васан, Урим и туммим, с.67).`}
         ],
-        retellAnswer:`Первосвященник носил урим и туммим на наперснике судном, у самого сердца, вместе с именами двенадцати колен Израилевых. Через эти камни узнавалась воля Божья о том или ином деле: если Бог одобрял и разрешал — в правом камне, уриме, появлялся свет; если дело было Ему не угодно — в левом камне, туммиме, появлялось туманное облако.` },
+        retellAnswer:`Первосвященник носил урим и туммим на наперснике у сердца, вместе с именами двенадцати колен Израилевых. Через них узнавалась воля Божья о деле: если Бог одобрял — в правом камне, уриме, появлялся свет; если дело было Ему не угодно — в левом камне, туммиме, появлялось туманное облако.` },
       { n:6, q:`А что говорил В.А.Шелков в упомянутой проповеди о том, существуют ли в наше время урим и туммим? Если да, то в каком виде они проявляются?`,
         parts:[
           {type:'answer', text:`«Урим и туммим существуют и ныне в новозаветнее время полноты времени, но они существуют в более совершенном проявлении, чем в тени ветхозаветнего времени... Урим и туммим проявляются ныне в познании гармонии Библии, в познании единой сущности ВПС во всём многообразии библейских выражений. Уримом и туммимом ныне является познание света и тьмы, как они проявлялись во все века в истории человечества, в истории Царства благодати, в их непрерывной борьбе между собою, и как они записаны на страницах всей Библии. "Отыщите в книге Господней, и прочитайте; ни одно из сих не преминет прийти, и одно другим не заменится. Ибо сами уста Его повелели, и сам дух Его соберёт их" (Ис.34:16)» (Там же, с.67-68).`}
         ],
-        retellAnswer:`Урим и туммим существуют и сегодня, но уже в более совершенном виде, чем в тени ветхозаветного времени. Теперь это умение видеть гармонию всей Библии, понимать единую суть истины во всём многообразии библейских выражений, различать свет и тьму так, как они проявлялись во все века в истории человечества и в истории Царства благодати, — ведь всё это записано на страницах Слова Божьего, и ни одно слово его не останется неисполненным.` },
+        retellAnswer:`Урим и туммим есть и сегодня, но в более совершенном виде, чем в ветхозаветное время. Теперь это умение видеть гармонию всей Библии, понимать единую суть истины во всём многообразии её выражений, различать свет и тьму так, как они проявлялись во все века — ведь всё это записано в Слове Божьем, и ни одно слово не останется неисполненным.` },
       { n:7, q:`Что написано в «Основах Истины» о наличии в Верном Остатке урима и туммима?`,
         parts:[
           {type:'answer', text:`«Если в церкви возникают разногласия, разномыслия, несогласные мнения относительно тех или иных вопросов, они улаживаются с участием старших служителей, имеющих ныне духовный урим и туммим по действию даров Святого Духа (1Кор.11:19. Втор.17:8-11)» (Осн.Ист., II, п.21, Единство абс.и относит., с.96).`},
           {type:'note', text:`Дальше читаем: «Если у кого-либо возникают какие-нибудь вопросы, неясности, сомнения, то при наличии духа ученика в нём — смирении и доверии все они разрешаются и должны разрешаться по соответствующим каналам (1Кор.1:4.7. Деян.8:30-31. 9:6. 18:24-26. 1Тим.3:15. 3Цар.10:6-9. Псал.147:8-9). Опасно оставаться при своих мыслях, при особых мнениях, отличных от мнений старших служителей церкви, помня, что идеал Божий — полное единство (Иоан.17:11.21-22. 1Кор.1:10)» (Там же).`}
         ],
-        retellAnswer:`Если в церкви возникают разногласия или несогласные мнения по каким-либо вопросам, они решаются с участием старших служителей — сегодня именно они, по действию даров Святого Духа, обладают духовным уримом и туммимом.`,
-        retellNote:`Всякие вопросы, неясности и сомнения должны разрешаться через смирение и доверие, по установленным духовным каналам. Опасно упорствовать в своём особом мнении, отличном от мнения старших служителей церкви, — ведь идеал Божий это полное единство.` },
+        retellAnswer:`Если в церкви возникают разногласия или несогласные мнения, они решаются с участием старших служителей — именно они сегодня, по действию даров Святого Духа, обладают духовным уримом и туммимом.`,
+        retellNote:`Все вопросы, неясности и сомнения должны разрешаться через смирение и доверие, по установленным духовным каналам. Опасно упорствовать в своём особом мнении, отличном от мнения старших служителей, — ведь идеал Божий это полное единство.` },
       { n:8, q:`Бывало ли такое, что человек, даже имея буквальный урим и туммим, не получал ответа от Господа?`,
         parts:[
           {type:'answer', text:`Да, такие случаи бывали в истории Царства благодати. А происходит это по причине беззаконий человека и отвержения его Господом. Так было с Саулом, когда он после всех своих беззаконий на вопрос, обращённый к Господу, не получил никакого ответа от Бога. Беззакония произвели разделение между ним и Богом. 1Цар.28:5-6 (Ис.59:2).`},
           {type:'verse', ref:"1Цар.28:5-6", text:`И увидел Саул стан Филистимский, и испугался, и крепко дрогнуло сердце его. И вопросил Саул Господа; но Господь не отвечал ему ни во сне, ни чрез урим, ни чрез пророков.`}
         ],
-        retellAnswer:`Да, такое случалось в истории Царства благодати — например, с царём Саулом. После всех его беззаконий Господь не ответил ему ни во сне, ни через урим, ни через пророков: грех произвёл разделение между ним и Богом.` },
+        retellAnswer:`Да, такое случалось — например, с царём Саулом. После всех его беззаконий Господь не ответил ему ни во сне, ни через урим, ни через пророков: грех произвёл разделение между ним и Богом.` },
       { n:9, q:`Что ещё об этом говорит Слово Божье?`,
         parts:[
           {type:'verse', ref:"Иез.14:2-3", text:`И было ко мне слово Господне: Сын человеческий! Сии люди допустили идолов своих в сердце своё и поставили соблазн нечестия своего пред лицом своим: могу ли Я отвечать им?`}
@@ -290,13 +590,13 @@ const DATA = {
           {type:'answer', text:`Человеку в этом помогает кротость и смирение, а также стопроцентное доверие сотрудникам. Кто кроток и смирен сердцем, по примеру Христа, тот будет рад возможности посоветоваться и получить направление и совет, как написано: «От высокомерия происходит раздор, а у советующихся — мудрость» (Притч.13:10).`},
           {type:'note', text:`Истинное смирение помогает человеку подниматься по ступеням практического благочестия, приготавливает его к небу и делает способным служить в Божьем винограднике.`}
         ],
-        retellAnswer:`Человеку принять решение сотрудников Сиона помогают кротость, смирение и полное доверие им: от высокомерия рождается раздор, а у тех, кто советуется, — мудрость.`,
-        retellNote:`Истинное смирение помогает человеку подниматься по ступеням практического благочестия, готовит его к небу и делает способным трудиться в винограднике Божьем.` },
+        retellAnswer:`Принять решение сотрудников Сиона помогают кротость, смирение и полное доверие им: от высокомерия рождается раздор, а у тех, кто советуется, — мудрость.`,
+        retellNote:`Истинное смирение помогает человеку подниматься по ступеням практического благочестия, готовит его к небу и делает способным трудиться в Божьем винограднике.` },
       { n:11, q:`Что нам известно о важности наличия духовного урима и туммима в жизни верующего человека?`,
         parts:[
           {type:'answer', text:`«Только в свете гармонии всей Библии и свидетельств Духа Пророчества, имея духовный урим и туммим, Божественные весы правды, отвес, трость измерения, мы можем видеть и понимать, где свет и где тьма, где добро и где зло, ясно различать границу между ними (Иов.26:10. 38:19-20)» (Б.б.«Притча о тал.(минах)», IX, б.3).`}
         ],
-        retellAnswer:`Только в свете гармонии всей Библии и свидетельств Духа Пророчества, имея духовный урим и туммим — Божественные весы правды, — можно ясно видеть и понимать, где свет, а где тьма, где добро, а где зло, и чётко различать границу между ними.` }
+        retellAnswer:`Только в свете гармонии всей Библии и свидетельств Духа Пророчества, имея духовный урим и туммим — Божественные весы правды, — можно ясно видеть, где свет, а где тьма, где добро, а где зло, и чётко различать границу между ними.` }
     ],
     conclusion:[
 `Касаясь истины о наперснике судном, мы глубже проникаемся любовью Господа Бога к Своему народу. Первосвященник носил имена двенадцати сынов Израиля не только на нарамниках ефода, но и на наперснике судном. Решение вопросов, решаемых с помощью урима и туммима, непосредственно относилось к народу Божьему, и делалось это в интересах спасения каждой искренней души.`,
@@ -333,8 +633,8 @@ const DATA = {
           {type:'answer', text:`У Господа Бога во всём есть порядок, тем более в деле спасения людей: Бог Отец ⟹ Сын Божий ⟹ ангел ⟹ пророк.`},
           {type:'note', text:`Данный текст пророческой книги Откровение свидетельствует о том, что Бог Отец задействует Сына Своего, Которому всё покорено (1Кор.15:27. Еф.1:22. Евр.2:8), Который как Великая Премудрость от истоков всего был началом путей Божьих в деле спасения человека (Притч.8:22). Сын Божий в свою очередь задействует небесных ангелов, которые далее передают весть через Его человеческие орудия — через апостолов, пророков и всех верных служителей Божьих.`}
         ],
-        retellAnswer:`У Господа Бога во всём есть строгий порядок, тем более в деле спасения людей: Бог Отец действует через Сына Своего, Сын — через ангела, а ангел — через пророка.`,
-        retellNote:`Бог Отец задействует Сына, Которому всё покорено и Который от истоков всего был началом путей Божьих в деле спасения человека. Сын Божий, в свою очередь, задействует небесных ангелов, а они передают весть через Его человеческие орудия — апостолов, пророков и всех верных служителей Божьих.` },
+        retellAnswer:`У Господа Бога во всём есть строгий порядок, тем более в деле спасения людей: Бог Отец действует через Сына, Сын — через ангела, а ангел — через пророка.`,
+        retellNote:`Бог Отец задействует Сына, Которому всё покорено и Который от истоков всего был началом путей Божьих в спасении человека. Сын, в свою очередь, задействует небесных ангелов, а те передают весть через Его человеческие орудия — апостолов, пророков и всех верных служителей.` },
       { n:2, q:`Где увидел ап.Иоанн Иисуса Христа как Первосвященника?`,
         parts:[
           {type:'answer', text:`Христос ходил посреди золотых светильников.`},
@@ -346,7 +646,7 @@ const DATA = {
         parts:[
           {type:'answer', text:`Сын Божий был показан в подире — одежде первосвященника (Откр.1:13). Дух Пророчества пишет: «Иисус есть наш великий Первосвященник на небе. Что Он делает? Он ходатайствует за Свой народ, изглаживая грехи тех, кто верит в Него. Посредством Его праведности, вменяемой им, они становятся детьми Божьими, свидетельствующими перед миром о своей зависимости от Него и соблюдающими все Его заповеди» (Свид.для пр., ч.1, Церк.Хр., Ц.Ост.– не Вавил., Обвин.сат., с.60/37).`}
         ],
-        retellAnswer:`Иоанну Христос явился в одежде первосвященника — подире. Дух Пророчества свидетельствует, что Иисус и сегодня наш великий Первосвященник на небе: Он ходатайствует за Свой народ, изглаживая грехи верующих в Него, и через вменяемую им Свою праведность они становятся детьми Божьими, свидетельствующими перед миром о своей зависимости от Него и хранящими все Его заповеди.` },
+        retellAnswer:`Иоанну Христос явился в одежде первосвященника — подире. Дух Пророчества говорит: Иисус и сегодня наш великий Первосвященник на небе — Он ходатайствует за Свой народ, изглаживая грехи верующих, и через вменяемую им Свою праведность они становятся детьми Божьими, свидетельствующими перед миром о своей зависимости от Него и хранящими все Его заповеди.` },
       { n:4, q:`Кого символизируют звёзды в деснице Иисуса Христа как Первосвященника, ходящего посреди золотых светильников?`,
         parts:[
           {type:'answer', text:`Семь звезд — это ангелы семи церквей, руководство, вестнический контингент семи церквей своего времени соответственно семи вестевым периодам Нового завета (Откр.2:1. 1:20).`}
@@ -358,34 +658,34 @@ const DATA = {
           {type:'note', text:`Звёзды в деснице Христа — это не самовольно присвоившие себе звание служителя, а законно посвященные на служение согласно уставам Божьим в вести своего времени. Е.Г.Вайт об этом писала: «В работе Бога человек не может сам стать источником чего бы то ни было. Никто не может своими собственными усилиями сделать себя носителем света для Бога. Золотое масло должно быть налито для этого в золотые трубочки, ведущие от золотой чашечки в светильники храма, излучающие яркий, сияющий свет; небесными посланцами должно быть налито золотое масло» (Нагл.ур.Хр., Служ., «Навстр.жен.», с.313/418-419).`}
         ],
         retellAnswer:`Никто не может сам себе присвоить честь служения — на это призывает только Бог, как некогда призвал Аарона.`,
-        retellNote:`Звёзды в деснице Христа — это не те, кто самовольно присвоил себе звание служителя, а те, кто законно посвящён на служение согласно уставам Божьим в вести своего времени. Человек не может своими силами сделать себя носителем света для Бога: золотое масло для светильников подаётся в золотые трубочки только через небесных посланцев.` },
+        retellNote:`Звёзды в деснице Христа — это не самовольно присвоившие себе звание служителя, а те, кто законно посвящён на служение по уставам Божьим в вести своего времени. Человек не может своими силами стать носителем света для Бога: золотое масло подаётся в золотые трубочки только через небесных посланцев.` },
       { n:6, q:`На что указывают светильники, между которыми ходит наш Первосвященник Иисус Христос, ныне Свидетель Верный и Истинный?`,
         parts:[
           {type:'answer', text:`Семь золотых светильников — это семь церквей Нового завета соответственно семи новозаветным вестевым периодам в непрерывной родословной нити единой Церкви Божьей всех веков, начиная от Адама и кончая Церковью Верного Остатка Лаодикии в лице ВВЦ ВСАСД РД (Откр.12 гл.).`}
         ],
-        retellAnswer:`Семь золотых светильников — это семь церквей Нового завета, соответствующих семи новозаветным вестевым периодам, — непрерывная нить единой Церкви Божьей всех веков, от Адама до сегодняшней Церкви Верного Остатка.` },
+        retellAnswer:`Семь золотых светильников — это семь церквей Нового завета, соответствующих семи новозаветным вестевым периодам, — непрерывная нить единой Церкви Божьей всех веков, от Адама до Церкви Верного Остатка сегодня.` },
       { n:7, q:`Что об этом писала Е.Г.Вайт?`,
         parts:[
           {type:'answer', text:`«Не кто иной как Христос повелел апостолу записать то, что ему будет открыто... Названия семи церквей символизируют Церковь в разные периоды христианской истории. Число семь означает полноту и символически изображает тот факт, что эти вести простираются до конца времени. В символах, которые используются в этих вестях, раскрывается состояние Церкви в разные периоды всемирной истории» (Деян.ап., гл.57, Откр., с.422/585).`}
         ],
-        retellAnswer:`Сам Христос повелел апостолу записать то, что ему было открыто. Названия семи церквей символизируют состояние Церкви в разные периоды христианской истории вплоть до самого конца времени, а число семь означает полноту этого пути.` },
+        retellAnswer:`Сам Христос повелел апостолу записать то, что ему было открыто. Названия семи церквей символизируют состояние Церкви в разные периоды христианской истории вплоть до конца времени, а число семь означает полноту этого пути.` },
       { n:8, q:`В какой последовательности работает весть, цель которой — привести к Отцу?`,
         parts:[
           {type:'answer', text:`Дорогой В.А.Шелков писал: «Дух, проявляясь в виде духовного света, идеи, вести, оформляет сознание уцелевшего верного остатка и преобразует его в звезду — ангела, что есть вестнический контингент своего времени, а звезда — ангел через новую весть оформляет сознание искренних душ, временно поддавшихся тьме, и, выводя их из тьмы, приобщает к золотому светильнику» (Б.б.по Откров., б.2).`},
           {type:'note', text:`Церковь — это Божья мастерская, где средствами благодати и истины, с помощью орудий Его, служителей, формируется святой и праведный характер каждого из нас для вечности.`}
         ],
-        retellAnswer:`Дух Божий через весть формирует сознание уцелевшего верного остатка и превращает его в «звезду» — духовного руководителя своего времени. Этот руководитель, в свою очередь, через новую весть выводит из тьмы искренние души и приобщает их к золотому светильнику Церкви.`,
-        retellNote:`Церковь — это Божья мастерская, где средствами благодати и истины, через Его орудия — служителей, формируется святой и праведный характер каждого из нас для вечности.` },
+        retellAnswer:`Дух Божий через весть формирует сознание уцелевшего верного остатка и превращает его в «звезду» — духовного руководителя своего времени. А тот через новую весть выводит из тьмы искренние души и приобщает их к золотому светильнику Церкви.`,
+        retellNote:`Церковь — это Божья мастерская, где средствами благодати и истины, через орудия — служителей, формируется святой и праведный характер каждого из нас для вечности.` },
       { n:9, q:`О чём говорит нам то, что Сын Божий был показан Иоанну посреди золотых светильников?`,
         parts:[
           {type:'answer', text:`Сын Божий посреди семи золотых светильников — это свидетельство того, что народ Божий во все века был средоточием самой сердечной заботы и непрестанного труда Искупителя по спасению каждой искренней души. Об этом свидетельствуют нарамники ефода с двумя камнями оникса с вырезанными на них именами всех сынов Израиля. Также в первосвященнической одежде есть наперсник судный, а в нём вставленные 12 драгоценных камней с вырезанными именами сынов Израиля. Это говорит о том, что Сын Божий всегда носит в Своем сердце Свой народ.`}
         ],
-        retellAnswer:`То, что Христос показан ходящим посреди золотых светильников, говорит: народ Божий во все века был предметом самой сердечной заботы и непрестанного труда своего Искупителя. Как первосвященник носил имена сынов Израиля на нарамниках ефода и на наперснике судном, так и Сын Божий всегда носит в Своём сердце Свой народ.` },
+        retellAnswer:`Христос показан ходящим посреди золотых светильников — значит, народ Божий во все века был предметом самой сердечной заботы и непрестанного труда Искупителя. Как первосвященник носил имена сынов Израиля на ефоде и наперснике, так и Сын Божий всегда носит Свой народ в Своём сердце.` },
       { n:10, q:`Что об этой сердечной заботе Небесного Первосвященника свидетельствует Дух Пророчества?`,
         parts:[
           {type:'answer', text:`«Повеление Божье гласило: "И будет носить Аарон имена сынов Израилевых на наперснике судном у сердца своего, когда будет входить во святилище, для постоянной памяти пред Господом" (Исх.28:29). Так и Христос, Великий Первосвященник, Который представляет Свою кровь перед Отцом, ходатайствуя за грешников, носит в Своем сердце имя каждой раскаявшейся верующей души. Псалмопевец говорит: "Я же беден и нищ, но Господь печется о мне" (Псал.39:18)» (Патр.и пр., гл.30, Скин.и служ.в ней, с.335/351).`}
         ],
-        retellAnswer:`Как Аарон носил у сердца имена сынов Израилевых, входя во святилище, для постоянной памяти пред Господом, так и Христос, наш Великий Первосвященник, представляющий Свою кровь перед Отцом и ходатайствующий за грешников, носит в Своём сердце имя каждой раскаявшейся верующей души. Господь заботится о каждом из нас, даже о самом бедном и нищем.` },
+        retellAnswer:`Как Аарон носил у сердца имена сынов Израилевых, входя во святилище, для постоянной памяти пред Господом, так и Христос, Великий Первосвященник, представляющий Свою кровь перед Отцом и ходатайствующий за грешников, носит в Своём сердце имя каждой раскаявшейся души. Господь заботится о каждом, даже о самом бедном и нищем.` },
       { n:11, q:`Что еще писала Е.Г.Вайт о глубоком значении служения Иисуса Христа, нашего Первосвященника, в Небесном святилище?`,
         parts:[
           {type:'answer', text:`«О Христе говорится как о ходящем посреди золотых светильников. Таким образом символически представлено Его отношение к церквам. Он постоянно общается со Своим народом и знает его истинное состояние. Он наблюдает за порядком, благочестием в церкви и за посвященностью ее членов. Хотя Он является Первосвященником и Ходатаем в небесном святилище, Он изображен ходящим посреди Своих церквей на земле. С неусыпной бдительностью, непрестанно бодрствуя, Он наблюдает, не тускнеют и не гаснут ли светильники Его часовых» (Деян.ап., гл.57, Откр., с.423/585-586).`},
@@ -397,7 +697,7 @@ const DATA = {
         parts:[
           {type:'answer', text:`«Христос изображен держащим семь звезд в Своей правой руке. Это уверяет нас в том, что церковь, верная своему призванию, может ничего не бояться, ибо ни одна звезда, находящаяся под защитой Всемогущего, не может быть похищена из руки Христа» (Там же).`}
         ],
-        retellAnswer:`То, что Христос держит семь звёзд именно в правой руке, уверяет нас: церковь, верная своему призванию, может ничего не бояться — ни одна звезда, находящаяся под защитой Всемогущего, не может быть похищена из Его руки.` }
+        retellAnswer:`То, что Христос держит семь звёзд именно в правой руке, уверяет: церковь, верная своему призванию, может ничего не бояться — ни одна звезда под защитой Всемогущего не может быть похищена из Его руки.` }
     ],
     conclusion:[
 `О Господе Боге и Его Сыне ап.Павел писал: «Будем держаться исповедания упования неуклонно, ибо верен Обещавший» (Евр.10:23).`,
@@ -431,19 +731,19 @@ const DATA = {
 `Для чего нам это нужно знать? — Для большего и лучшего понимания воли Божьей относительно нашего спасения, чтобы уразуметь нашего Первосвященника, как об этом писал Ап.Павел: «Итак, братия святые, участники в небесном звании, уразумейте Посланника и Первосвященника исповедания нашего, Иисуса Христа, Который верен Поставившему Его, как и Моисей во всём доме Его» (Евр.3:1-2).`,
 `Будем внимательны!`
     ],
-    subtopic: `Забота Господа Бога о Церкви ветхозаветнего времени`,
+    subtopic: `Забота Господа Бога о Церкви ветхозаветного времени`,
     questions: [
       { n:1, q:`Каким символом изображена структура Царства благодати ветхозаветнего времени?`,
         parts:[
           {type:'answer', text:`Структура Царства благодати ветхозаветнего времени изображена в Библии семисвечным светильником, имеющим единое основание. Его горение полностью зависело от масла, наливаемого в чашечку для елея, текущего затем по золотым трубочкам. Зах.4:1-3.`},
           {type:'verse', ref:"Зах.4:1-3", text:`И возвратился тот Ангел, который говорил со мною, и пробудил меня, как пробуждают человека от сна его. И сказал он мне: что ты видишь? И отвечал я: вижу, вот светильник весь из золота и чашечка для елея наверху его, и семь лампад на нём, и по семи трубочек у лампад, которые наверху его; и две маслины на нём, одна с правой стороны чашечки, другая с левой стороны ее.`}
         ],
-        retellAnswer:`Структура Царства благодати ветхозаветного времени изображена в Библии семисвечным светильником, у которого было единое основание. Его горение полностью зависело от масла, которое наливали в чашечку для елея, а оттуда оно текло по золотым трубочкам.` },
+        retellAnswer:`Структура Царства благодати ветхозаветнего времени изображена семисвечным светильником с единым основанием. Его горение зависело от масла, которое наливали в чашечку, а оттуда оно текло по золотым трубочкам.` },
       { n:2, q:`Перечислите детали описания этого светильника.`,
         parts:[
           {type:'answer', text:`1) Светильник весь из золота; 2) чашечка для елея наверху его; 3) семь лампад на нём; 4) по семи трубочек у лампад, которые наверху его; 5) две маслины на нём, одна с правой стороны чашечки, другая с левой стороны ее.`}
         ],
-        retellAnswer:`Светильник был весь из золота; наверху его находилась чашечка для елея; на нём было семь лампад; у лампад, которые наверху, было по семи трубочек; и ещё две маслины — одна с правой стороны чашечки, а другая с левой.` },
+        retellAnswer:`Светильник был весь из золота; наверху — чашечка для елея; на нём семь лампад; у лампад — по семи трубочек; и ещё две маслины: одна с правой стороны чашечки, другая с левой.` },
       { n:3, q:`На что указывает светильник весь из золота?`,
         parts:[
           {type:'answer', text:`Светильник — символ Церкви Божьей Ветхого завета. Золото есть символ веры взирания, упования. Откр.1:20. 1Петр.1:7.`},
@@ -451,8 +751,8 @@ const DATA = {
           {type:'verse', ref:"1Петр.1:7", text:`Дабы испытанная вера ваша оказалась драгоценнее гибнущего, хотя и огнем испытываемого золота, к похвале и чести и славе в явление Иисуса Христа.`},
           {type:'note', text:`Светильник, показанный в пророческом видении Захарии, был весь из золота. Это свидетельствует о том, что основой существования Церкви Божьей на земле, а также ее световой, организационной, морально-нравственной, миссионерской и всякой иной деятельности является золото веры — живая связь с Господом Богом, источником истинной веры по мысленно-сердечному, молитвенному каналу веры взирания и упования.`}
         ],
-        retellAnswer:`Светильник — это символ Церкви Божьей Ветхого завета, а золото символизирует веру взирания и упования.`,
-        retellNote:`То, что светильник, показанный Захарии, был весь из золота, говорит: основой существования Церкви Божьей на земле и всей её деятельности — световой, организационной, морально-нравственной, миссионерской и любой другой — является золото веры, то есть живая связь с Господом Богом, источником истинной веры через мысленно-сердечный, молитвенный канал веры взирания и упования.` },
+        retellAnswer:`Светильник — символ Церкви Божьей Ветхого завета, а золото символизирует веру взирания и упования.`,
+        retellNote:`То, что светильник у Захарии был весь из золота, говорит: основа существования Церкви Божьей на земле и всей её деятельности — световой, организационной, морально-нравственной, миссионерской и любой другой — это золото веры, то есть живая связь с Господом Богом, источником истинной веры через мысленно-сердечный, молитвенный канал веры взирания и упования.` },
       { n:4, q:`Прочитайте характеристику Сына Божьего, по Песн.п. 5:10-16, и скажите, какое влияние через веру оказывает Тот, Кто ходит среди Своих золотых светильников? (Порассуждайте в собрании о влиянии веры взирания на нашу ежедневную жизнь.)`,
         parts:[
           {type:'verse', ref:"Песн.п.5:10-16", text:`Возлюбленный мой бел и румян, лучше десяти тысяч других. Голова его — чистое золото; кудри его волнистые, черные, как ворон; глаза его — как голуби при потоках вод, купающиеся в молоке, сидящие в довольстве; щёки его — цветник ароматный, гряды благовонных растений; губы его — лилии, источают текучую мирру; руки его — золотые кругляки, усаженные топазами; живот его — как изваяние из слоновой кости, обложенное сапфирами; голени его — мраморные столбы, поставленные на золотых подножиях; вид его подобен Ливану, величествен, как кедры. Уста его — сладость, и весь он — любезность. Вот кто возлюбленный мой, и вот кто друг мой, дщери Иерусалимские!`}
@@ -463,41 +763,41 @@ const DATA = {
           {type:'answer', text:`У светильника по пророческому видению Захарии было единое основание, что указывает на единое национально-территориальное положение Царства благодати в ветхозаветнее время (Втор.1:8.21). А апостолу Иоанну были показаны семь отдельных светильников. Это свидетельствует об интернациональном положении единой Церкви Божьей — церкви рассеяния (Иак.1:1. 1Петр.1:1).`},
           {type:'note', text:`Между семью золотыми светильниками ходит Сын Божий Иисус Христос Первосвященник в священных одеждах, контролируя и поддерживая Своих избранных, защищая их от всякого рода тьмы (Откр.2:1).`}
         ],
-        retellAnswer:`Светильник в видении Захарии имел единое основание — это указывает на единое национально-территориальное положение Царства благодати в ветхозаветное время. А Иоанну были показаны семь отдельных светильников — это говорит об интернациональном положении единой Церкви Божьей, то есть церкви рассеяния.`,
+        retellAnswer:`У светильника в видении Захарии было единое основание — это указывает на единое национально-территориальное положение Царства благодати в ветхозаветное время. А Иоанну были показаны семь отдельных светильников — это говорит об интернациональном положении единой Церкви Божьей, то есть церкви рассеяния.`,
         retellNote:`Между семью золотыми светильниками ходит Сын Божий Иисус Христос, Первосвященник в священных одеждах, — Он контролирует и поддерживает Своих избранных, защищая их от всякого рода тьмы.` },
       { n:6, q:`На что указывает чашечка для елея наверху светильника?`,
         parts:[
           {type:'answer', text:`Чашечка наверху светильника — это вместилище для елея. В первую очередь это Священное Писание, а также вся духовная литература, через которую работает Дух Святой (елей, масло). И это изучаемое слово должно становиться плотью, то есть истина должна воплощаться в практической жизни народа Божьего, чтобы каждый имел масло в запасе, как мудрые девы по притче Иисуса Христа (Матф.25:1-13).`},
           {type:'note', text:`Дух Святой через средства многоразличной благодати питает, вдохновляет, направляет и контролирует всю жизнь и деятельность Церкви Божьей в интересах совершения ВПС. Каждый член церкви должен быть чутким, должен держать свое сознание открытым для принятия Духа Святого в Его дарах и плодах через пищу вовремя. Каждый член Церкви Божьей должен, образно говоря, представлять из себя золотую чашечку для елея. Иисус Христос сравнивает человека со светильником (Матф.5:16), а чашечка наверху светильника — это наше сознание. Если наш ум питается пищей вовремя, что есть результат работы Духа Святого, то чашечка наверху нашего личного светильника будет всегда наполнена золотым маслом.`}
         ],
-        retellAnswer:`Чашечка наверху светильника — это вместилище для елея. В первую очередь это Священное Писание, а также вся духовная литература, через которую действует Дух Святой (елей, масло). И это изучаемое слово должно становиться плотью — истина должна воплощаться в практической жизни народа Божьего, чтобы каждый имел масло в запасе, как мудрые девы в притче Иисуса Христа.`,
-        retellNote:`Дух Святой через средства многоразличной благодати питает, вдохновляет, направляет и контролирует всю жизнь и деятельность Церкви Божьей для совершения ВПС. Каждый член церкви должен быть чутким и держать своё сознание открытым для принятия Духа Святого в Его дарах и плодах через пищу вовремя. Каждый член Церкви Божьей должен, образно говоря, представлять из себя золотую чашечку для елея. Иисус Христос сравнивает человека со светильником, а чашечка наверху светильника — это наше сознание. Если наш ум питается пищей вовремя, что есть результат работы Духа Святого, то чашечка наверху нашего личного светильника будет всегда наполнена золотым маслом.` },
+        retellAnswer:`Чашечка наверху светильника — вместилище для елея. В первую очередь это Священное Писание и вся духовная литература, через которую действует Дух Святой. Изучаемое слово должно становиться плотью — истина должна воплощаться в жизни народа Божьего, чтобы каждый имел масло в запасе, как мудрые девы в притче Христа.`,
+        retellNote:`Дух Святой через многоразличную благодать питает, вдохновляет, направляет и контролирует всю жизнь и деятельность Церкви Божьей для совершения ВПС. Каждый член церкви должен быть чутким и держать сознание открытым для принятия Духа Святого через пищу вовремя. Каждый член Церкви Божьей должен, образно говоря, представлять из себя золотую чашечку для елея. Христос сравнивает человека со светильником, а чашечка наверху светильника — это наше сознание. Если ум питается пищей вовремя (результат работы Духа Святого), то чашечка нашего личного светильника всегда будет наполнена золотым маслом.` },
       { n:7, q:`Что такое лампада и что она символизировала?`,
         parts:[
           {type:'answer', text:`Лампада — это небольшой светильник, сосуд с маслом с встроенным фитилём. Светильник — символ Церкви Божьей. Лампады светильника, по видению Захарии, изливают свет — свет полноты, свет всех семи периодов. Это свет образно-символических семи дней (Ис.30:26).`},
           {type:'note', text:`Семь лампад светильника — это полнота исторической преемственности Царства благодати ветхозаветного времени в семи вестевых периодах борьбы света с тьмой.`}
         ],
-        retellAnswer:`Лампада — это небольшой светильник, сосуд с маслом со встроенным фитилём. Светильник — символ Церкви Божьей. Лампады светильника, по видению Захарии, изливают свет полноты, свет всех семи периодов, — это свет образно-символических семи дней.`,
+        retellAnswer:`Лампада — небольшой светильник, сосуд с маслом со встроенным фитилём. Светильник — символ Церкви Божьей. Лампады, по видению Захарии, изливают свет полноты, свет всех семи периодов, — это свет образно-символических семи дней.`,
         retellNote:`Семь лампад светильника — это полнота исторической преемственности Царства благодати ветхозаветного времени в семи вестевых периодах борьбы света с тьмой.` },
       { n:8, q:`Что еще интересного мы видим в устройстве светильника, по Зах.4 гл., и на что указывают семь золотых трубочек?`,
         parts:[
           {type:'answer', text:`Елей поступал к месту горения по чудесным золотым трубочкам. Так и сегодня у Господа есть те проводники света истины, которые передают народу волю Господа, которые своим словом и примером жизни благословенно влияют на окружающих (2Тим.2:21. Зах.4:12). Это богобоязненные люди, орудия Божьи, обладающие живой верой, которые используются Господом Богом как проводники, каналы Святого Духа в Его световых и животворных проявлениях.`},
           {type:'note', text:`Семь золотых трубочек по числу лампад — это есть полнота путей, средств и орудий благодатной созидательной работы Святого Духа в духовном просвещении, упорядочении, нравственном воспитании и миссионерской деятельности Церкви в каждом периоде истории Царства благодати.`}
         ],
-        retellAnswer:`Елей поступал к месту горения по чудесным золотым трубочкам. Так и сегодня у Господа есть проводники света истины, которые передают народу волю Господа и своим словом и примером жизни благословенно влияют на окружающих. Это богобоязненные люди, орудия Божьи, обладающие живой верой, которых Господь Бог использует как проводников, каналы Святого Духа в Его световых и животворных проявлениях.`,
+        retellAnswer:`Елей поступал к месту горения по чудесным золотым трубочкам. Так и сегодня у Господа есть проводники света истины, которые передают народу волю Господа и своим словом и примером жизни благословенно влияют на окружающих. Это богобоязненные люди, орудия Божьи, с живой верой, которых Господь использует как проводников, каналы Святого Духа в Его световых и животворных проявлениях.`,
         retellNote:`Семь золотых трубочек по числу лампад — это полнота путей, средств и орудий благодатной созидательной работы Святого Духа в духовном просвещении, упорядочении, нравственном воспитании и миссионерской деятельности Церкви в каждом периоде истории Царства благодати.` },
       { n:9, q:`Что писал В.А.Шелков в библейских беседах по пророческим цепям о духовном значении и сущности двух маслин?`,
         parts:[
           {type:'answer', text:`«В пророческом символе Зах.4 гл. Библия с ее Ветхим и Новым Заветом изображена в виде двух маслин, расположенных по обеим сторонам золотого светильника в верхней части его, по сторонам чашечки для елея, который по семи трубочкам питает семь лампад. Так елей Святого Духа и две маслины питают во все времена светильник церкви, которая есть тело Христа — Бога-Слова» (Б.б.по Пророч.цепям, б.47).`},
           {type:'note', text:`Изучение богодухновенного Слова Божьего, Ветхого и Нового Завета, с его основным светом — Законом Божьим и вечным Евангелием (ВПС), как песнь Моисея и Агнца, является одним из средств исполнения Духом Святым, вдохновляющим и питающим светильник Церкви Божьей в ее земной истории.`}
         ],
-        retellAnswer:`В пророческом символе 4-й главы книги Захарии Библия с её Ветхим и Новым Заветом изображена в виде двух маслин, расположенных по обеим сторонам золотого светильника в верхней его части, по сторонам чашечки для елея, который по семи трубочкам питает семь лампад. Так елей Святого Духа и две маслины питают во все времена светильник церкви, которая есть тело Христа — Бога-Слова.`,
-        retellNote:`Изучение богодухновенного Слова Божьего, Ветхого и Нового Завета, с его основным светом — Законом Божьим и вечным Евангелием, как песнь Моисея и Агнца, — является одним из средств исполнения Духом Святым, вдохновляющим и питающим светильник Церкви Божьей в её земной истории.` },
+        retellAnswer:`В пророческом символе 4-й главы Захарии Библия с её Ветхим и Новым Заветом изображена в виде двух маслин по обеим сторонам золотого светильника в верхней части, по сторонам чашечки для елея, который по семи трубочкам питает семь лампад. Так елей Святого Духа и две маслины питают во все времена светильник церкви, которая есть тело Христа — Бога-Слова.`,
+        retellNote:`Изучение богодухновенного Слова Божьего, Ветхого и Нового Завета, с его основным светом — Законом Божьим и вечным Евангелием, — одно из средств исполнения Духом Святым, вдохновляющим и питающим светильник Церкви Божьей в её земной истории.` },
       { n:10, q:`Какое поучение сокрыто для нас в деталях семисвечного светильника, по 4-й главе книги пр.Захарии?`,
         parts:[
           {type:'answer', text:`Народ Божий никогда не оставался вне заботы Иисуса Христа как Первосвященника. Сын Божий, получая свет от Отца, передавал его народу через Свои верные человеческие орудия, служителей слова, заботясь о том, чтобы чашечка для елея всегда была наполнена. Так и в наше время Иисус Христос есть Сын Божий, ходящий посреди семи золотых светильников. Он питает Свой народ драгоценной пищей вовремя, через работу Духа Святого творит обители в наших сердцах (Иоан.14:23).`}
         ],
-        retellAnswer:`Народ Божий никогда не оставался вне заботы Иисуса Христа как Первосвященника. Сын Божий, получая свет от Отца, передавал его народу через Свои верные человеческие орудия — служителей слова, заботясь о том, чтобы чашечка для елея всегда была наполнена. Так и в наше время Иисус Христос есть Сын Божий, ходящий посреди семи золотых светильников. Он питает Свой народ драгоценной пищей вовремя и через работу Духа Святого творит обители в наших сердцах.` },
+        retellAnswer:`Народ Божий никогда не оставался вне заботы Христа как Первосвященника. Сын Божий, получая свет от Отца, передавал его народу через Свои верные человеческие орудия, служителей слова, заботясь, чтобы чашечка для елея всегда была наполнена. Так и сегодня Иисус Христос есть Сын Божий, ходящий посреди семи золотых светильников. Он питает Свой народ драгоценной пищей вовремя и через Духа Святого творит обители в наших сердцах.` },
       { n:11, q:`А какое мы знаем условие хождения Иисуса Христа посреди нас и даже в нас?`,
         parts:[
           {type:'answer', text:`Надо очистить обитель сердца от идолов. 2Кор.6:16.`},
@@ -525,15 +825,38 @@ const DATA = {
   }
 };
 
+/* =========================================================
+   ЛОГИКА ПРИЛОЖЕНИЯ
+   ========================================================= */
+
 const homeScreen = document.getElementById('homeScreen');
 const readerScreen = document.getElementById('readerScreen');
 const besedaList = document.getElementById('besedaList');
 const readerContent = document.getElementById('readerContent');
+const readerTitle = document.getElementById('readerTitle');
+const progressBar = document.getElementById('progressBar');
+const toTopBtn = document.getElementById('toTop');
+
+let currentBeseda = null;
 
 function esc(s){
   const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
 }
 
+/* === SVG-иконки для блоков (стильные, полупрозрачные) === */
+const ICONS = {
+  verse: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  answer: '<svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>',
+  note: '<svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
+  retell: '<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+  speak: '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>'
+};
+
+function icon(type){
+  return `<span class="block-icon">${ICONS[type]}</span>`;
+}
+
+/* === Главный экран === */
 function renderHome(){
   besedaList.innerHTML = '';
   Object.values(DATA).forEach(b=>{
@@ -546,38 +869,45 @@ function renderHome(){
   });
 }
 
-function renderQuestion(item){
-  let html = `<div class="qa-card"><span class="qa-num">Вопрос №${item.n}</span>`;
+/* === Рендер вопроса === */
+function renderQuestion(item, idx){
+  let html = `<div class="qa-card" id="q-${item.n}">`;
+  html += `<div class="qa-num-wrap">
+    <div class="qa-num-circle">${item.n}</div>
+    <div class="qa-num-label">Вопрос</div>
+  </div>`;
   html += `<p class="qa-q">${esc(item.q)}</p>`;
 
-  // Основное содержимое — строго в порядке, как в книге
   (item.parts || []).forEach(part=>{
     if(part.type === 'verse'){
-      html += `<div class="qa-verses"><div class="qa-verse"><span class="ref">${esc(part.ref)}</span><span class="vtext">${esc(part.text)}</span></div></div>`;
+      html += `<div class="qa-verses"><div class="qa-verse"><span class="ref">${icon('verse')}${esc(part.ref)}</span><span class="vtext">${esc(part.text)}</span></div></div>`;
     } else if(part.type === 'answer'){
-      html += `<p class="qa-answer"><span class="lbl">Ответ.</span> ${esc(part.text)}</p>`;
+      html += `<p class="qa-answer"><span class="lbl">${icon('answer')}Ответ.</span> ${esc(part.text)}</p>`;
     } else if(part.type === 'note'){
-      html += `<div class="qa-note"><span class="tag">Примечание</span>${esc(part.text)}</div>`;
+      html += `<div class="qa-note"><span class="tag">${icon('note')}Примечание</span>${esc(part.text)}</div>`;
     }
   });
 
-  // Блоки "для пересказать" — отдельно для ответа и отдельно для примечания
   if(item.retellAnswer){
-    html += `<div class="qa-retell"><span class="tag">Ответ — для пересказать</span>${esc(item.retellAnswer)}</div>`;
+    html += `<div class="qa-retell"><span class="tag">${icon('retell')}Ответ — для пересказать</span>${esc(item.retellAnswer)}</div>`;
   }
   if(item.retellNote){
-    html += `<div class="qa-retell"><span class="tag">Примечание — для пересказать</span>${esc(item.retellNote)}</div>`;
+    html += `<div class="qa-retell"><span class="tag">${icon('retell')}Примечание — для пересказать</span>${esc(item.retellNote)}</div>`;
   }
 
   html += `</div>`;
   return html;
 }
 
+/* === Открыть беседу === */
 function openBeseda(b){
-  let html = `<div class="r-header">
-      <div class="eyebrow">${esc(b.section)}</div>
-      <h1>Беседа № ${esc(b.n)}</h1>
-      <div class="subtitle">${esc(b.title)}</div>
+  currentBeseda = b;
+  readerTitle.textContent = 'Беседа № ' + b.n;
+
+  let html = `<div class="r-header" style="display:block;">
+      <div class="r-big-eyebrow">${esc(b.section)}</div>
+      <h1 class="r-big-title">Беседа № ${esc(b.n)}</h1>
+      <div class="r-big-subtitle">${esc(b.title)}</div>
     </div>`;
 
   html += `<div class="block-label">Вступление</div><div class="intro-block">`;
@@ -589,7 +919,7 @@ function openBeseda(b){
   }
 
   html += `<div class="qa-list">`;
-  b.questions.forEach(item=>{ html += renderQuestion(item); });
+  b.questions.forEach((item, i)=>{ html += renderQuestion(item, i); });
   html += `</div>`;
 
   html += `<div class="block-label">Заключение</div><div class="conclusion-block">`;
@@ -604,40 +934,183 @@ function openBeseda(b){
   html += `<p class="final-q">${esc(b.finalQuestion)}</p>`;
 
   readerContent.innerHTML = html;
+
+  // Оглавление
+  const tocList = document.getElementById('tocList');
+  tocList.innerHTML = '';
+  b.questions.forEach(q=>{
+    const item = document.createElement('button');
+    item.className = 'toc-item';
+    item.innerHTML = `<span class="num">${q.n}</span><span>${esc(q.q.length > 60 ? q.q.slice(0,60) + '…' : q.q)}</span>`;
+    item.addEventListener('click', ()=>{
+      closeModal('tocModal');
+      const target = document.getElementById('q-' + q.n);
+      if(target) {
+        const y = target.getBoundingClientRect().top + window.pageYOffset - 70;
+        window.scrollTo({top:y, behavior:'smooth'});
+      }
+    });
+    tocList.appendChild(item);
+  });
+
   homeScreen.classList.add('hidden');
   readerScreen.classList.add('active');
   window.scrollTo(0,0);
+  updateProgress();
+
+  // Сохранить позицию начала чтения
+  try { localStorage.setItem('beseda_last', b.n); } catch(e){}
 }
 
+/* === Прогресс-бар === */
+function updateProgress(){
+  if(!readerScreen.classList.contains('active')) return;
+  const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const p = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+  progressBar.style.width = p + '%';
+  toTopBtn.classList.toggle('show', scrollTop > 300);
+}
+
+window.addEventListener('scroll', updateProgress, {passive:true});
+
+toTopBtn.addEventListener('click', ()=>{
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+/* === Домой === */
 function goHome(){
   readerScreen.classList.remove('active');
   homeScreen.classList.remove('hidden');
+  progressBar.style.width = '0%';
+  toTopBtn.classList.remove('show');
   window.scrollTo(0,0);
 }
 
-document.getElementById('backBtn').addEventListener('click', goHome);
-document.getElementById('homeBtn').addEventListener('click', goHome);
+/* === Модалки === */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(ov=>{
+  ov.addEventListener('click', e=>{
+    if(e.target === ov) ov.classList.remove('open');
+  });
+});
+document.querySelectorAll('[data-close]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    b.closest('.modal-overlay').classList.remove('open');
+  });
+});
+
+/* === Настройки === */
+function loadSettings(){
+  try {
+    const t = localStorage.getItem('beseda_theme') || 'light';
+    const f = localStorage.getItem('beseda_font') || 'literata';
+    const s = localStorage.getItem('beseda_spacing') || 'normal';
+    const sz = parseInt(localStorage.getItem('beseda_size') || '100');
+    applyTheme(t); applyFont(f); applySpacing(s); applySize(sz);
+  } catch(e){}
+}
+
+function applyTheme(t){
+  document.body.classList.remove('theme-dark','theme-minimal');
+  if(t === 'dark') document.body.classList.add('theme-dark');
+  else if(t === 'minimal') document.body.classList.add('theme-minimal');
+  document.querySelectorAll('.theme-chip').forEach(c=>c.classList.toggle('active', c.dataset.theme === t));
+  try { localStorage.setItem('beseda_theme', t); } catch(e){}
+}
+
+function applyFont(f){
+  document.body.classList.remove('font-literata','font-georgia','font-ptserif','font-inter');
+  document.body.classList.add('font-' + f);
+  document.querySelectorAll('.font-chip').forEach(c=>c.classList.toggle('active', c.dataset.font === f));
+  try { localStorage.setItem('beseda_font', f); } catch(e){}
+}
+
+function applySpacing(s){
+  document.body.classList.remove('spacing-compact','spacing-normal','spacing-loose');
+  document.body.classList.add('spacing-' + s);
+  document.querySelectorAll('.spacing-chip').forEach(c=>c.classList.toggle('active', c.dataset.spacing === s));
+  try { localStorage.setItem('beseda_spacing', s); } catch(e){}
+}
 
 let fontScale = 100;
-const fLabel = document.getElementById('fLabel');
-function applyFont(){
-  document.body.style.fontSize = (fontScale/100*16) + 'px';
-  fLabel.textContent = fontScale + '%';
+function applySize(sz){
+  fontScale = sz;
+  document.body.style.fontSize = (sz/100*16) + 'px';
+  document.getElementById('fLabel').textContent = sz + '%';
+  try { localStorage.setItem('beseda_size', sz); } catch(e){}
 }
+
+document.querySelectorAll('.theme-chip').forEach(c=>{
+  c.addEventListener('click', ()=> applyTheme(c.dataset.theme));
+});
+document.querySelectorAll('.font-chip').forEach(c=>{
+  c.addEventListener('click', ()=> applyFont(c.dataset.font));
+});
+document.querySelectorAll('.spacing-chip').forEach(c=>{
+  c.addEventListener('click', ()=> applySpacing(c.dataset.spacing));
+});
 document.getElementById('fPlus').addEventListener('click', ()=>{
-  if(fontScale < 160){ fontScale += 10; applyFont(); }
+  if(fontScale < 160) applySize(fontScale + 10);
 });
 document.getElementById('fMinus').addEventListener('click', ()=>{
-  if(fontScale > 80){ fontScale -= 10; applyFont(); }
+  if(fontScale > 80) applySize(fontScale - 10);
 });
 
+/* === Кнопки шапки === */
+document.getElementById('backBtn').addEventListener('click', goHome);
+document.getElementById('homeBtn').addEventListener('click', goHome);
+document.getElementById('tocBtn').addEventListener('click', ()=>{
+  if(currentBeseda) openModal('tocModal');
+});
+document.getElementById('settingsBtn').addEventListener('click', ()=> openModal('settingsModal'));
+
+/* === Системная кнопка «Назад» Android === */
+history.pushState({page:'home'}, '');
+window.addEventListener('popstate', ()=>{
+  if(readerScreen.classList.contains('active')){
+    goHome();
+    history.pushState({page:'home'}, '');
+  } else if(document.querySelector('.modal-overlay.open')){
+    document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open'));
+    history.pushState({page:'home'}, '');
+  }
+});
+
+/* === Telegram init === */
 if(window.Telegram && window.Telegram.WebApp){
-  Telegram.WebApp.ready();
-  Telegram.WebApp.expand();
+  try {
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand();
+    // Кнопка "назад" Telegram (в новой версии)
+    Telegram.WebApp.BackButton?.onClick(()=>{
+      if(readerScreen.classList.contains('active')) goHome();
+    });
+  } catch(e){}
 }
 
+/* === Озвучка === */
+let currentUtterance = null;
+function speak(text, btn){
+  if(!('speechSynthesis' in window)) return;
+  if(currentUtterance){
+    speechSynthesis.cancel();
+    document.querySelectorAll('.speak-btn.speaking').forEach(b=>b.classList.remove('speaking'));
+    if(btn.classList.contains('speaking')){ currentUtterance = null; return; }
+  }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ru-RU'; u.rate = 0.95;
+  u.onend = ()=>{ btn.classList.remove('speaking'); currentUtterance = null; };
+  btn.classList.add('speaking');
+  currentUtterance = u;
+  speechSynthesis.speak(u);
+}
+
+/* === Старт === */
+loadSettings();
 renderHome();
-applyFont();
 </script>
 </body>
   </html>
