@@ -6,7 +6,7 @@
 <title>Беседы</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Literata:ital,wght@0,400;0,500;0,600;1,400&family=Georgia&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Literata:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --paper:#efe4c9;
@@ -25,49 +25,50 @@
   }
 
   /* === ТЕМЫ === */
+  body.theme-light{ /* по умолчанию */ }
   body.theme-dark{
-    --paper:#1a1d24;
-    --paper-2:#232730;
-    --ink:#e8e3d5;
-    --ink-soft:#b0a894;
-    --gold:#d4a859;
-    --gold-deep:#e8bc6a;
-    --verse:#8ec5a8;
-    --verse-bg:#2a3833;
-    --card-bg:#242830;
-    --card-border:#3a3f4a;
-    --shadow: 0 2px 8px rgba(0,0,0,.4);
+    --paper:#1a1d24; --paper-2:#232730; --ink:#e8e3d5; --ink-soft:#b0a894;
+    --gold:#d4a859; --gold-deep:#e8bc6a; --verse:#8ec5a8; --verse-bg:#2a3833;
+    --card-bg:#242830; --card-border:#3a3f4a; --shadow: 0 2px 8px rgba(0,0,0,.4);
   }
   body.theme-minimal{
-    --paper:#fafafa;
-    --paper-2:#f0f0f0;
-    --ink:#1a1a1a;
-    --ink-soft:#6a6a6a;
-    --gold:#b0873a;
-    --gold-deep:#8a6928;
-    --verse:#4a6b5c;
-    --verse-bg:#eef1ef;
-    --card-bg:#ffffff;
-    --card-border:#e0e0e0;
-    --shadow: 0 1px 3px rgba(0,0,0,.08);
+    --paper:#fafafa; --paper-2:#f0f0f0; --ink:#1a1a1a; --ink-soft:#6a6a6a;
+    --gold:#b0873a; --gold-deep:#8a6928; --verse:#4a6b5c; --verse-bg:#eef1ef;
+    --card-bg:#ffffff; --card-border:#e0e0e0; --shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  /* Новая: Дерево — тёплые коричневые тона */
+  body.theme-wood{
+    --paper:#e8d5b7; --paper-2:#dcc39c; --ink:#3b2a1a; --ink-soft:#6b5440;
+    --gold:#8b5a2b; --gold-deep:#6b4420; --verse:#4a5d3a; --verse-bg:#dfe3d0;
+    --card-bg:#f2e2c8; --card-border:#c8a97a; --shadow: 0 2px 8px rgba(59,42,26,.18);
+  }
+  /* Новая: Природа — зелёные тона */
+  body.theme-nature{
+    --paper:#e8f0e2; --paper-2:#d5e3c8; --ink:#243021; --ink-soft:#4e6349;
+    --gold:#5c7a3d; --gold-deep:#3f5a28; --verse:#3a5d52; --verse-bg:#d5e6dd;
+    --card-bg:#f3f8ee; --card-border:#b8cfa3; --shadow: 0 2px 8px rgba(36,48,33,.14);
+  }
+  /* Новая: Океан — синие тона */
+  body.theme-ocean{
+    --paper:#e2ecf3; --paper-2:#cddde8; --ink:#1e2d3d; --ink-soft:#4a5f75;
+    --gold:#3a6b8c; --gold-deep:#274d68; --verse:#2f6b7a; --verse-bg:#d5e5eb;
+    --card-bg:#f0f6fa; --card-border:#a5c0d4; --shadow: 0 2px 8px rgba(30,45,61,.14);
   }
 
-  /* === ШРИФТЫ === */
+  /* === ШРИФТЫ (сильно различающиеся) === */
   body.font-literata{ --font-main:'Literata', Georgia, serif; }
-  body.font-georgia{ --font-main:Georgia, 'Times New Roman', serif; }
-  body.font-ptserif{ --font-main:'PT Serif', Georgia, serif; }
-  body.font-inter{ --font-main:'Inter', system-ui, -apple-system, sans-serif; }
+  body.font-playfair{ --font-main:'Playfair Display', Georgia, serif; }
+  body.font-cormorant{ --font-main:'Cormorant Garamond', Georgia, serif; }
+  body.font-caveat{ --font-main:'Caveat', cursive; --line-height-mult:1.1; }
 
-  /* === ИНТЕРВАЛЫ === */
-  body.spacing-compact{ --line-height:1.5; }
-  body.spacing-normal{ --line-height:1.75; }
-  body.spacing-loose{ --line-height:2.05; }
+  body.spacing-compact{ --lh:1.5; }
+  body.spacing-normal{ --lh:1.75; }
+  body.spacing-loose{ --lh:2.05; }
 
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
   body{
-    background:var(--paper);
-    color:var(--ink);
+    background:var(--paper); color:var(--ink);
     font-family:var(--font-main);
     -webkit-font-smoothing:antialiased;
     min-height:100vh;
@@ -83,11 +84,9 @@
   /* === TOPBAR === */
   .topbar{
     position:sticky; top:0; z-index:30;
-    background:var(--paper-2);
-    border-bottom:1px solid var(--card-border);
+    background:var(--paper-2); border-bottom:1px solid var(--card-border);
     padding:10px 14px;
     display:flex; align-items:center; justify-content:space-between; gap:10px;
-    backdrop-filter:blur(8px);
   }
   .brand{
     font-family:'Fraunces', Georgia, serif;
@@ -100,35 +99,32 @@
     display:flex;align-items:center;justify-content:center;
     font-family:'Fraunces',serif; font-size:.8rem; font-weight:700;
   }
-  .top-actions{display:flex; align-items:center; gap:6px;}
   .icon-btn{
-    width:34px; height:34px; border-radius:50%;
-    border:1px solid var(--card-border); background:var(--card-bg);
-    color:var(--ink); font-family:'Fraunces',serif; font-weight:600; font-size:.95rem;
-    cursor:pointer; display:flex; align-items:center; justify-content:center;
-    transition: background .15s, transform .1s;
+    width:36px; height:36px; border-radius:50%;
+    border:1.5px solid var(--gold); background:transparent;
+    color:var(--gold-deep); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition: all .15s;
   }
-  .icon-btn:active{transform:scale(.92);}
-  .icon-btn svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
-  .font-label{font-size:.72rem; color:var(--ink-soft); width:34px; text-align:center;}
+  .icon-btn:active{transform:scale(.9); background:var(--gold); color:var(--paper);}
+  .icon-btn svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
 
   /* === WRAP === */
   .wrap{max-width:640px; margin:0 auto; padding:22px 18px 80px;}
   .home-hero{text-align:center; padding:18px 6px 26px;}
-  .home-hero .eyebrow{color:var(--gold-deep); font-size:.82rem; letter-spacing:.3px;}
+  .home-hero .eyebrow{color:var(--gold-deep); font-size:.82rem;}
   .home-hero h1{
     font-family:'Fraunces', Georgia, serif; font-weight:600;
     font-size:1.9rem; margin:.3em 0 .15em; line-height:1.15;
   }
   .home-hero p{color:var(--ink-soft); font-size:.95rem; margin:0;}
 
-  /* === CARDS list === */
   .beseda-list{display:flex; flex-direction:column; gap:14px;}
   .beseda-card{
     background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius);
     padding:18px; cursor:pointer; box-shadow:var(--shadow);
     display:flex; align-items:center; gap:14px;
-    transition:transform .12s ease;
+    transition:transform .12s;
   }
   .beseda-card:active{transform:scale(.99);}
   .beseda-num{
@@ -140,56 +136,43 @@
   }
   .beseda-card .txt p{margin:0; color:var(--ink-soft); font-size:.88rem;}
 
-  /* === READER === */
   .reader{display:none;}
   .reader.active{display:block;}
   .home{display:block;}
   .home.hidden{display:none;}
 
-  /* Прогресс-бар */
   .progress-bar{
     position:fixed; top:0; left:0; height:3px;
     background:linear-gradient(90deg, var(--gold-deep), var(--gold));
-    width:0%; z-index:100;
-    transition:width .1s ease-out;
+    width:0%; z-index:100; transition:width .1s ease-out;
   }
 
-  /* Шапка читалки */
   .reader-header{
     position:sticky; top:0; z-index:20;
-    background:var(--paper-2);
-    border-bottom:1px solid var(--card-border);
-    padding:10px 12px;
-    display:flex; align-items:center; gap:10px;
+    background:var(--paper-2); border-bottom:1px solid var(--card-border);
+    padding:10px 12px; display:flex; align-items:center; gap:10px;
   }
   .reader-header .r-btn{
     width:38px; height:38px; border-radius:50%;
     border:1px solid var(--card-border); background:var(--card-bg);
     color:var(--ink); cursor:pointer;
-    display:flex; align-items:center; justify-content:center;
-    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
     transition: background .15s, transform .1s;
   }
   .reader-header .r-btn:active{transform:scale(.92);}
   .reader-header .r-btn svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
   .reader-header .r-title{
-    flex:1; min-width:0;
-    font-family:'Fraunces', serif; font-weight:600; font-size:.95rem;
-    text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    color:var(--ink);
+    flex:1; min-width:0; font-family:'Fraunces', serif; font-weight:600;
+    font-size:.95rem; text-align:center;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
 
-  .r-header{display:none;} /* старый скрываем */
-
-  /* Content */
   .reader-content{padding:22px 18px 80px; max-width:640px; margin:0 auto;}
   .r-big-title{
     font-family:'Fraunces', serif; font-weight:600; font-size:1.55rem;
     margin:0 0 .2em; line-height:1.2; text-align:center;
   }
-  .r-big-eyebrow{
-    text-align:center; color:var(--gold-deep); font-size:.8rem; margin-bottom:6px;
-  }
+  .r-big-eyebrow{text-align:center; color:var(--gold-deep); font-size:.8rem; margin-bottom:6px;}
   .r-big-subtitle{
     text-align:center; font-style:italic; color:var(--ink-soft); font-size:.98rem;
     padding-bottom:20px; border-bottom:1px solid var(--card-border); margin-bottom:22px;
@@ -197,121 +180,114 @@
 
   .block-label{
     font-family:'Fraunces', serif; font-weight:600; color:var(--gold-deep);
-    font-size:.98rem; margin:0 0 10px;
+    font-size:1rem; margin:0 0 10px;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
   }
+
+  /* Заголовок-обёртка: позволяет разместить кнопку озвучки справа */
+  .block-head{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:8px; margin-bottom:10px;
+  }
+  .block-head .lbl{font-family:'Fraunces', serif; font-weight:600; color:var(--gold-deep); font-size:.98rem;}
+
+  /* Кнопки озвучки */
+  .audio-btns{display:flex; gap:6px; flex-shrink:0;}
+  .audio-btn{
+    width:26px; height:26px; border-radius:50%;
+    border:1px solid var(--card-border); background:var(--card-bg);
+    color:var(--gold-deep); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    opacity:.55; transition: all .15s;
+    padding:0;
+  }
+  .audio-btn:hover{opacity:1;}
+  .audio-btn:active{transform:scale(.9);}
+  .audio-btn.speaking{opacity:1; background:var(--gold); color:var(--paper); border-color:var(--gold);}
+  .audio-btn svg{width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+
   .intro-block, .conclusion-block{
     background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius);
     padding:16px 18px; margin-bottom:26px; box-shadow:var(--shadow);
   }
-  .intro-block p, .conclusion-block p{margin:0 0 .8em; line-height:var(--line-height,1.65);}
+  .intro-block p, .conclusion-block p{margin:0 0 .8em; line-height:var(--lh,1.65);}
   .intro-block p:last-child, .conclusion-block p:last-child{margin-bottom:0;}
 
   .qa-list{display:flex; flex-direction:column; gap:18px; margin-bottom:28px;}
-
-  /* Двойная рамка у карточек */
   .qa-card{
-    background:var(--card-bg);
-    border:1px solid var(--card-border);
-    border-radius:var(--radius);
-    padding:18px 18px 18px;
-    box-shadow:var(--shadow);
+    background:var(--card-bg); border:1px solid var(--card-border);
+    border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);
     position:relative;
-    outline:1px solid var(--gold);
-    outline-offset:-6px;
-    outline-opacity:.5;
   }
   .qa-card::before{
-    content:"";
-    position:absolute; inset:6px;
-    border:1px solid var(--gold);
-    opacity:.25;
-    border-radius:3px;
-    pointer-events:none;
+    content:""; position:absolute; inset:5px;
+    border:1px solid var(--gold); opacity:.22;
+    border-radius:4px; pointer-events:none;
   }
 
-  /* Кружок с номером */
-  .qa-num-wrap{
-    display:flex; align-items:center; gap:10px; margin-bottom:10px;
-  }
+  .qa-num-wrap{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
   .qa-num-circle{
     width:34px; height:34px; border-radius:50%;
     background:var(--gold); color:var(--paper);
     display:flex; align-items:center; justify-content:center;
     font-family:'Fraunces', serif; font-weight:700; font-size:1rem;
-    flex-shrink:0;
-    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+    flex-shrink:0; box-shadow: 0 1px 3px rgba(0,0,0,.15);
   }
   .qa-num-label{
     font-family:'Fraunces', serif; font-weight:600;
     color:var(--gold-deep); font-size:.82rem; letter-spacing:.3px;
-    text-transform:uppercase;
+    text-transform:uppercase; flex:1;
   }
 
-  .qa-q{font-weight:600; line-height:1.5; margin:0 0 12px; font-size:1.02rem;}
+  .qa-q{font-weight:600; line-height:1.55; margin:0 0 12px; font-size:1.02rem;}
 
-  /* Стильные полупрозрачные иконки */
-  .block-icon{
-    display:inline-flex; align-items:center; justify-content:center;
-    width:20px; height:20px; margin-right:6px;
-    opacity:.55;
-    vertical-align:-3px;
+  /* Заголовки блоков — текст начинается с новой строки */
+  .block-title{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin:0 0 6px;
   }
-  .block-icon svg{
-    width:100%; height:100%;
-    stroke:currentColor; fill:none;
-    stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;
+  .block-title .tag{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:.74rem; text-transform:uppercase; letter-spacing:.4px;
+    font-weight:700; color:var(--gold-deep);
   }
-
-  .qa-answer{line-height:var(--line-height,1.7); margin:0 0 12px;}
+  .qa-answer{line-height:var(--lh,1.7); margin:0 0 12px;}
   .qa-answer .lbl{
     font-weight:700; color:var(--gold-deep);
-    display:inline-flex; align-items:center;
+    display:inline-flex; align-items:center; gap:4px;
   }
 
-  .qa-verses{
-    margin:0 0 12px; padding-left:14px;
-    border-left:2px solid var(--verse);
-  }
-  .qa-verse{margin-bottom:8px;}
+  .qa-verses{margin:0 0 12px; padding-left:14px; border-left:2px solid var(--verse);}
+  .qa-verse{margin-bottom:10px;}
   .qa-verse:last-child{margin-bottom:0;}
   .qa-verse .ref{
-    display:flex; align-items:center;
+    display:flex; align-items:center; gap:6px; justify-content:space-between;
     font-size:.78rem; color:var(--verse); font-weight:600; margin-bottom:3px;
     text-transform:uppercase; letter-spacing:.3px;
   }
-  .qa-verse .vtext{font-size:.92rem; color:var(--ink-soft); font-style:italic; line-height:1.55;}
+  .qa-verse .vtext{font-size:.92rem; color:var(--ink-soft); font-style:italic; line-height:1.6;}
 
   .qa-note{
     background:var(--verse-bg); border-radius:var(--radius);
     padding:11px 13px; margin:0 0 12px; font-size:.93rem;
-    line-height:var(--line-height,1.6); color:var(--ink);
+    line-height:var(--lh,1.6); color:var(--ink);
   }
-  .qa-note .tag{
-    display:inline-flex; align-items:center;
-    font-size:.72rem; text-transform:uppercase; letter-spacing:.4px;
-    color:var(--verse); font-weight:600; margin-bottom:4px;
-  }
+  .qa-note .note-text{display:block;}
 
   .qa-retell{
     border:1.5px dashed var(--gold);
-    border-radius:var(--radius);
-    padding:11px 13px; margin-top:10px;
-    font-size:.95rem; line-height:var(--line-height,1.6);
+    border-radius:var(--radius); padding:11px 13px; margin-top:10px;
+    font-size:.95rem; line-height:var(--lh,1.6);
     background:rgba(163,118,42,.06);
   }
   .qa-retell + .qa-retell{margin-top:10px;}
-  .qa-retell .tag{
-    display:inline-flex; align-items:center;
-    font-size:.74rem; text-transform:uppercase; letter-spacing:.4px;
-    color:var(--gold-deep); font-weight:700; margin-bottom:4px;
-  }
 
   .thoughts-list{
     background:var(--card-bg); border:1px solid var(--card-border); border-radius:var(--radius);
     padding:16px 18px; margin-bottom:22px; box-shadow:var(--shadow);
   }
   .thoughts-list ol{margin:0; padding-left:20px;}
-  .thoughts-list li{margin-bottom:8px; line-height:var(--line-height,1.6);}
+  .thoughts-list li{margin-bottom:8px; line-height:var(--lh,1.6);}
   .thoughts-list li:last-child{margin-bottom:0;}
 
   .final-q{
@@ -319,49 +295,44 @@
     padding:18px 10px 4px; font-size:1rem;
   }
 
-  /* Кнопка «вверх» внизу */
   .to-top{
     position:fixed; right:18px; bottom:18px;
     width:42px; height:42px; border-radius:50%;
     background:var(--gold); color:var(--paper);
     border:none; cursor:pointer;
     display:none; align-items:center; justify-content:center;
-    box-shadow: 0 3px 10px rgba(0,0,0,.25);
-    z-index:50;
+    box-shadow: 0 3px 10px rgba(0,0,0,.25); z-index:50;
     transition: transform .15s;
   }
   .to-top.show{display:flex;}
   .to-top:active{transform:scale(.9);}
   .to-top svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round;}
 
-  /* === МОДАЛЬНЫЕ ОКНА === */
   .modal-overlay{
     position:fixed; inset:0; background:rgba(0,0,0,.5);
     display:none; align-items:center; justify-content:center;
     z-index:200; padding:20px;
-    backdrop-filter:blur(3px);
   }
   .modal-overlay.open{display:flex;}
   .modal{
     background:var(--card-bg); border:1px solid var(--card-border);
-    border-radius:10px; max-width:420px; width:100%;
-    max-height:80vh; overflow-y:auto;
+    border-radius:12px; max-width:440px; width:100%;
+    max-height:85vh; overflow-y:auto;
     box-shadow:0 10px 40px rgba(0,0,0,.3);
-    padding:20px;
+    padding:22px;
   }
   .modal h3{
     font-family:'Fraunces', serif; font-weight:600; font-size:1.2rem;
-    margin:0 0 16px; color:var(--ink);
-    display:flex; align-items:center; gap:8px;
+    margin:0 0 18px; display:flex; align-items:center; justify-content:space-between;
   }
-  .modal .close-btn{
-    float:right; background:none; border:none; cursor:pointer;
+  .modal h3 .close-btn{
+    background:none; border:none; cursor:pointer;
     font-size:1.4rem; color:var(--ink-soft); line-height:1; padding:0 4px;
   }
-  .modal-section{margin-bottom:18px;}
+  .modal-section{margin-bottom:20px;}
   .modal-section h4{
-    font-family:'Fraunces', serif; font-weight:600; font-size:.92rem;
-    margin:0 0 8px; color:var(--gold-deep);
+    font-family:'Fraunces', serif; font-weight:600; font-size:.85rem;
+    margin:0 0 10px; color:var(--gold-deep);
     text-transform:uppercase; letter-spacing:.5px;
   }
   .theme-options, .font-options, .spacing-options{
@@ -375,23 +346,21 @@
     transition: all .15s;
   }
   .theme-chip.active, .font-chip.active, .spacing-chip.active{
-    background:var(--gold); color:var(--paper);
-    border-color:var(--gold);
+    background:var(--gold); color:var(--paper); border-color:var(--gold);
   }
   .font-chip{font-size:.95rem; padding:10px 16px;}
-  .font-chip[data-font="literata"]{font-family:'Literata', Georgia, serif;}
-  .font-chip[data-font="georgia"]{font-family:Georgia, serif;}
-  .font-chip[data-font="ptserif"]{font-family:'PT Serif', serif;}
-  .font-chip[data-font="inter"]{font-family:'Inter', sans-serif;}
+  .font-chip[data-font="literata"]{font-family:'Literata', serif;}
+  .font-chip[data-font="playfair"]{font-family:'Playfair Display', serif;}
+  .font-chip[data-font="cormorant"]{font-family:'Cormorant Garamond', serif; font-weight:600;}
+  .font-chip[data-font="caveat"]{font-family:'Caveat', cursive; font-size:1.1rem;}
 
-  /* Оглавление */
   .toc-list{display:flex; flex-direction:column; gap:6px;}
   .toc-item{
     padding:10px 12px; border-radius:6px;
     background:var(--paper); border:1px solid var(--card-border);
     color:var(--ink); cursor:pointer; font-size:.9rem;
-    display:flex; align-items:center; gap:10px;
-    text-align:left;
+    display:flex; align-items:center; gap:10px; text-align:left;
+    font-family:var(--font-main);
   }
   .toc-item:active{background:var(--gold); color:var(--paper);}
   .toc-item .num{
@@ -399,23 +368,12 @@
     background:var(--gold); color:var(--paper);
     display:flex; align-items:center; justify-content:center;
     font-weight:700; font-size:.78rem; flex-shrink:0;
+    font-family:'Fraunces', serif;
   }
+  .toc-item.section-item{background:transparent; border-style:dashed;}
+  .toc-item.section-item .num{background:transparent; border:1.5px solid var(--gold); color:var(--gold-deep);}
 
-  /* Кнопка озвучки */
-  .speak-btn{
-    background:none; border:none; cursor:pointer;
-    color:var(--gold-deep); opacity:.6;
-    padding:4px; margin-left:6px;
-    display:inline-flex; align-items:center;
-    vertical-align:middle;
-  }
-  .speak-btn:active{opacity:1;}
-  .speak-btn svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
-  .speak-btn.speaking{opacity:1; color:var(--gold);}
-
-  @media (min-width:720px){
-    .wrap{padding-top:30px;}
-  }
+  @media (min-width:720px){ .wrap{padding-top:30px;} }
 </style>
 </head>
 <body>
@@ -426,7 +384,7 @@
   <div class="brand" id="homeBtn"><span class="mark">Б</span><span>Беседы</span></div>
   <div class="top-actions">
     <button class="icon-btn" id="settingsBtn" aria-label="Настройки">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/><circle cx="12" cy="12" r="4"/></svg>
     </button>
   </div>
 </div>
@@ -464,8 +422,7 @@
 <!-- Модалка настроек -->
 <div class="modal-overlay" id="settingsModal">
   <div class="modal">
-    <button class="close-btn" data-close>&times;</button>
-    <h3>⚙️ Настройки</h3>
+    <h3>Настройки <button class="close-btn" data-close>&times;</button></h3>
 
     <div class="modal-section">
       <h4>Тема</h4>
@@ -473,6 +430,9 @@
         <button class="theme-chip" data-theme="light">📜 Пергамент</button>
         <button class="theme-chip" data-theme="dark">🌙 Ночная</button>
         <button class="theme-chip" data-theme="minimal">⚪ Минимал</button>
+        <button class="theme-chip" data-theme="wood">🪵 Дерево</button>
+        <button class="theme-chip" data-theme="nature">🌿 Природа</button>
+        <button class="theme-chip" data-theme="ocean">🌊 Океан</button>
       </div>
     </div>
 
@@ -480,17 +440,17 @@
       <h4>Шрифт</h4>
       <div class="font-options">
         <button class="font-chip" data-font="literata">Literata</button>
-        <button class="font-chip" data-font="georgia">Georgia</button>
-        <button class="font-chip" data-font="ptserif">PT Serif</button>
-        <button class="font-chip" data-font="inter">Inter</button>
+        <button class="font-chip" data-font="playfair">Playfair</button>
+        <button class="font-chip" data-font="cormorant">Cormorant</button>
+        <button class="font-chip" data-font="caveat">Caveat</button>
       </div>
     </div>
 
     <div class="modal-section">
       <h4>Размер текста</h4>
-      <div class="font-controls" style="display:flex; align-items:center; gap:10px;">
+      <div style="display:flex; align-items:center; gap:10px;">
         <button class="icon-btn" id="fMinus">A-</button>
-        <span class="font-label" id="fLabel" style="flex:1; text-align:center; width:auto;">100%</span>
+        <span id="fLabel" style="flex:1; text-align:center; font-family:'Fraunces',serif; font-weight:600;">100%</span>
         <button class="icon-btn" id="fPlus">A+</button>
       </div>
     </div>
@@ -509,8 +469,7 @@
 <!-- Модалка оглавления -->
 <div class="modal-overlay" id="tocModal">
   <div class="modal">
-    <button class="close-btn" data-close>&times;</button>
-    <h3>☰ Оглавление</h3>
+    <h3>Оглавление <button class="close-btn" data-close>&times;</button></h3>
     <div class="toc-list" id="tocList"></div>
   </div>
 </div>
@@ -826,7 +785,7 @@ const DATA = {
 };
 
 /* =========================================================
-   ЛОГИКА ПРИЛОЖЕНИЯ
+   ЛОГИКА
    ========================================================= */
 
 const homeScreen = document.getElementById('homeScreen');
@@ -843,17 +802,20 @@ function esc(s){
   const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
 }
 
-/* === SVG-иконки для блоков (стильные, полупрозрачные) === */
+/* === SVG-иконки === */
 const ICONS = {
   verse: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   answer: '<svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>',
   note: '<svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>',
   retell: '<svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
-  speak: '<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>'
+  // 🔊 Динамик с волнами (полупрозрачный)
+  listen: '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+  // 🔁 Повторение — две круговые стрелки
+  repeat: '<svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>'
 };
 
 function icon(type){
-  return `<span class="block-icon">${ICONS[type]}</span>`;
+  return `<span class="block-icon">${ICONS[type] || ''}</span>`;
 }
 
 /* === Главный экран === */
@@ -869,30 +831,57 @@ function renderHome(){
   });
 }
 
+/* === Кнопки озвучки === */
+function audioBtns(text){
+  const id = 'a' + Math.random().toString(36).slice(2,9);
+  return `<div class="audio-btns" data-text-id="${id}">
+    <button class="audio-btn listen-btn" data-mode="listen" data-target="${id}" title="Прослушать">${ICONS.listen}</button>
+    <button class="audio-btn repeat-btn" data-mode="repeat" data-target="${id}" title="Повторение">${ICONS.repeat}</button>
+  </div>
+  <span id="${id}" style="display:none;">${esc(text)}</span>`;
+}
+
 /* === Рендер вопроса === */
-function renderQuestion(item, idx){
+function renderQuestion(item){
   let html = `<div class="qa-card" id="q-${item.n}">`;
   html += `<div class="qa-num-wrap">
     <div class="qa-num-circle">${item.n}</div>
     <div class="qa-num-label">Вопрос</div>
+    ${audioBtns('Вопрос ' + item.n + '. ' + item.q)}
   </div>`;
   html += `<p class="qa-q">${esc(item.q)}</p>`;
 
   (item.parts || []).forEach(part=>{
     if(part.type === 'verse'){
-      html += `<div class="qa-verses"><div class="qa-verse"><span class="ref">${icon('verse')}${esc(part.ref)}</span><span class="vtext">${esc(part.text)}</span></div></div>`;
+      html += `<div class="qa-verses"><div class="qa-verse">
+        <div class="ref"><span>${icon('verse')}${esc(part.ref)}</span>${audioBtns(part.ref + '. ' + part.text)}</div>
+        <span class="vtext">${esc(part.text)}</span>
+      </div></div>`;
     } else if(part.type === 'answer'){
-      html += `<p class="qa-answer"><span class="lbl">${icon('answer')}Ответ.</span> ${esc(part.text)}</p>`;
+      html += `<div class="block-title">
+        <span class="tag">${icon('answer')}Ответ</span>
+        ${audioBtns('Ответ. ' + part.text)}
+      </div>
+      <p class="qa-answer">${esc(part.text)}</p>`;
     } else if(part.type === 'note'){
-      html += `<div class="qa-note"><span class="tag">${icon('note')}Примечание</span>${esc(part.text)}</div>`;
+      html += `<div class="qa-note">
+        <div class="block-title"><span class="tag">${icon('note')}Примечание</span>${audioBtns(part.text)}</div>
+        <span class="note-text">${esc(part.text)}</span>
+      </div>`;
     }
   });
 
   if(item.retellAnswer){
-    html += `<div class="qa-retell"><span class="tag">${icon('retell')}Ответ — для пересказать</span>${esc(item.retellAnswer)}</div>`;
+    html += `<div class="qa-retell">
+      <div class="block-title"><span class="tag">${icon('retell')}Ответ — для пересказать</span>${audioBtns(item.retellAnswer)}</div>
+      <span>${esc(item.retellAnswer)}</span>
+    </div>`;
   }
   if(item.retellNote){
-    html += `<div class="qa-retell"><span class="tag">${icon('retell')}Примечание — для пересказать</span>${esc(item.retellNote)}</div>`;
+    html += `<div class="qa-retell">
+      <div class="block-title"><span class="tag">${icon('retell')}Примечание — для пересказать</span>${audioBtns(item.retellNote)}</div>
+      <span>${esc(item.retellNote)}</span>
+    </div>`;
   }
 
   html += `</div>`;
@@ -910,42 +899,60 @@ function openBeseda(b){
       <div class="r-big-subtitle">${esc(b.title)}</div>
     </div>`;
 
-  html += `<div class="block-label">Вступление</div><div class="intro-block">`;
+  // Вступление
+  html += `<div id="sec-intro"><div class="block-head">
+    <span class="lbl">Вступление</span>
+    ${audioBtns(b.intro.join(' '))}
+  </div><div class="intro-block">`;
   b.intro.forEach(p=> html += `<p>${esc(p)}</p>`);
-  html += `</div>`;
+  html += `</div></div>`;
 
   if(b.subtopic){
     html += `<div class="block-label">${esc(b.subtopic)}</div>`;
   }
 
   html += `<div class="qa-list">`;
-  b.questions.forEach((item, i)=>{ html += renderQuestion(item, i); });
+  b.questions.forEach(item=>{ html += renderQuestion(item); });
   html += `</div>`;
 
-  html += `<div class="block-label">Заключение</div><div class="conclusion-block">`;
+  // Заключение
+  html += `<div id="sec-conclusion"><div class="block-head">
+    <span class="lbl">Заключение</span>
+    ${audioBtns(b.conclusion.join(' '))}
+  </div><div class="conclusion-block">`;
   b.conclusion.forEach(p=> html += `<p>${esc(p)}</p>`);
-  html += `</div>`;
+  html += `</div></div>`;
 
-  html += `<div class="block-label">Скажите главные мысли этой беседы</div>
-    <div class="thoughts-list"><ol>`;
+  // Главные мысли
+  html += `<div id="sec-thoughts"><div class="block-head">
+    <span class="lbl">Главные мысли этой беседы</span>
+    ${audioBtns(b.mainThoughts.join('. '))}
+  </div><div class="thoughts-list"><ol>`;
   b.mainThoughts.forEach(t=> html += `<li>${esc(t)}</li>`);
-  html += `</ol></div>`;
+  html += `</ol></div></div>`;
 
   html += `<p class="final-q">${esc(b.finalQuestion)}</p>`;
 
   readerContent.innerHTML = html;
 
-  // Оглавление
+  // Оглавление с разделами
   const tocList = document.getElementById('tocList');
   tocList.innerHTML = '';
-  b.questions.forEach(q=>{
+  const sections = [
+    {id:'sec-intro', label:'Вступление', num:'•'},
+  ];
+  b.questions.forEach(q=> sections.push({id:'q-'+q.n, label:q.q.length > 60 ? q.q.slice(0,60)+'…' : q.q, num:q.n}));
+  sections.push({id:'sec-conclusion', label:'Заключение', num:'•'});
+  sections.push({id:'sec-thoughts', label:'Главные мысли', num:'•'});
+
+  sections.forEach(s=>{
     const item = document.createElement('button');
-    item.className = 'toc-item';
-    item.innerHTML = `<span class="num">${q.n}</span><span>${esc(q.q.length > 60 ? q.q.slice(0,60) + '…' : q.q)}</span>`;
+    item.className = 'toc-item' + (s.num === '•' ? ' section-item' : '');
+    item.innerHTML = `<span class="num">${s.num}</span><span>${esc(s.label)}</span>`;
     item.addEventListener('click', ()=>{
       closeModal('tocModal');
-      const target = document.getElementById('q-' + q.n);
-      if(target) {
+      const target = document.getElementById(s.id);
+      if(target){
         const y = target.getBoundingClientRect().top + window.pageYOffset - 70;
         window.scrollTo({top:y, behavior:'smooth'});
       }
@@ -957,12 +964,24 @@ function openBeseda(b){
   readerScreen.classList.add('active');
   window.scrollTo(0,0);
   updateProgress();
-
-  // Сохранить позицию начала чтения
+  bindAudioButtons();
   try { localStorage.setItem('beseda_last', b.n); } catch(e){}
 }
 
-/* === Прогресс-бар === */
+/* === Привязка кнопок озвучки === */
+function bindAudioButtons(){
+  document.querySelectorAll('.audio-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const targetId = btn.dataset.target;
+      const textEl = document.getElementById(targetId);
+      if(!textEl) return;
+      const mode = btn.dataset.mode;
+      speakText(textEl.textContent, btn, mode);
+    });
+  });
+}
+
+/* === Прогресс === */
 function updateProgress(){
   if(!readerScreen.classList.contains('active')) return;
   const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
@@ -971,12 +990,8 @@ function updateProgress(){
   progressBar.style.width = p + '%';
   toTopBtn.classList.toggle('show', scrollTop > 300);
 }
-
 window.addEventListener('scroll', updateProgress, {passive:true});
-
-toTopBtn.addEventListener('click', ()=>{
-  window.scrollTo({top:0, behavior:'smooth'});
-});
+toTopBtn.addEventListener('click', ()=> window.scrollTo({top:0, behavior:'smooth'}));
 
 /* === Домой === */
 function goHome(){
@@ -985,21 +1000,19 @@ function goHome(){
   progressBar.style.width = '0%';
   toTopBtn.classList.remove('show');
   window.scrollTo(0,0);
+  // Остановить озвучку
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  document.querySelectorAll('.audio-btn.speaking').forEach(b=>b.classList.remove('speaking'));
 }
 
 /* === Модалки === */
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
-
 document.querySelectorAll('.modal-overlay').forEach(ov=>{
-  ov.addEventListener('click', e=>{
-    if(e.target === ov) ov.classList.remove('open');
-  });
+  ov.addEventListener('click', e=>{ if(e.target === ov) ov.classList.remove('open'); });
 });
 document.querySelectorAll('[data-close]').forEach(b=>{
-  b.addEventListener('click', ()=>{
-    b.closest('.modal-overlay').classList.remove('open');
-  });
+  b.addEventListener('click', ()=>{ b.closest('.modal-overlay').classList.remove('open'); });
 });
 
 /* === Настройки === */
@@ -1012,29 +1025,24 @@ function loadSettings(){
     applyTheme(t); applyFont(f); applySpacing(s); applySize(sz);
   } catch(e){}
 }
-
 function applyTheme(t){
-  document.body.classList.remove('theme-dark','theme-minimal');
-  if(t === 'dark') document.body.classList.add('theme-dark');
-  else if(t === 'minimal') document.body.classList.add('theme-minimal');
+  document.body.classList.remove('theme-dark','theme-minimal','theme-wood','theme-nature','theme-ocean');
+  if(['dark','minimal','wood','nature','ocean'].includes(t)) document.body.classList.add('theme-'+t);
   document.querySelectorAll('.theme-chip').forEach(c=>c.classList.toggle('active', c.dataset.theme === t));
   try { localStorage.setItem('beseda_theme', t); } catch(e){}
 }
-
 function applyFont(f){
-  document.body.classList.remove('font-literata','font-georgia','font-ptserif','font-inter');
-  document.body.classList.add('font-' + f);
+  document.body.classList.remove('font-literata','font-playfair','font-cormorant','font-caveat');
+  document.body.classList.add('font-'+f);
   document.querySelectorAll('.font-chip').forEach(c=>c.classList.toggle('active', c.dataset.font === f));
   try { localStorage.setItem('beseda_font', f); } catch(e){}
 }
-
 function applySpacing(s){
   document.body.classList.remove('spacing-compact','spacing-normal','spacing-loose');
-  document.body.classList.add('spacing-' + s);
+  document.body.classList.add('spacing-'+s);
   document.querySelectorAll('.spacing-chip').forEach(c=>c.classList.toggle('active', c.dataset.spacing === s));
   try { localStorage.setItem('beseda_spacing', s); } catch(e){}
 }
-
 let fontScale = 100;
 function applySize(sz){
   fontScale = sz;
@@ -1042,24 +1050,13 @@ function applySize(sz){
   document.getElementById('fLabel').textContent = sz + '%';
   try { localStorage.setItem('beseda_size', sz); } catch(e){}
 }
+document.querySelectorAll('.theme-chip').forEach(c=> c.addEventListener('click', ()=> applyTheme(c.dataset.theme)));
+document.querySelectorAll('.font-chip').forEach(c=> c.addEventListener('click', ()=> applyFont(c.dataset.font)));
+document.querySelectorAll('.spacing-chip').forEach(c=> c.addEventListener('click', ()=> applySpacing(c.dataset.spacing)));
+document.getElementById('fPlus').addEventListener('click', ()=>{ if(fontScale < 160) applySize(fontScale + 10); });
+document.getElementById('fMinus').addEventListener('click', ()=>{ if(fontScale > 80) applySize(fontScale - 10); });
 
-document.querySelectorAll('.theme-chip').forEach(c=>{
-  c.addEventListener('click', ()=> applyTheme(c.dataset.theme));
-});
-document.querySelectorAll('.font-chip').forEach(c=>{
-  c.addEventListener('click', ()=> applyFont(c.dataset.font));
-});
-document.querySelectorAll('.spacing-chip').forEach(c=>{
-  c.addEventListener('click', ()=> applySpacing(c.dataset.spacing));
-});
-document.getElementById('fPlus').addEventListener('click', ()=>{
-  if(fontScale < 160) applySize(fontScale + 10);
-});
-document.getElementById('fMinus').addEventListener('click', ()=>{
-  if(fontScale > 80) applySize(fontScale - 10);
-});
-
-/* === Кнопки шапки === */
+/* === Кнопки === */
 document.getElementById('backBtn').addEventListener('click', goHome);
 document.getElementById('homeBtn').addEventListener('click', goHome);
 document.getElementById('tocBtn').addEventListener('click', ()=>{
@@ -1079,33 +1076,162 @@ window.addEventListener('popstate', ()=>{
   }
 });
 
-/* === Telegram init === */
+/* === Telegram === */
 if(window.Telegram && window.Telegram.WebApp){
   try {
     Telegram.WebApp.ready();
     Telegram.WebApp.expand();
-    // Кнопка "назад" Telegram (в новой версии)
-    Telegram.WebApp.BackButton?.onClick(()=>{
-      if(readerScreen.classList.contains('active')) goHome();
-    });
+    if(Telegram.WebApp.BackButton){
+      Telegram.WebApp.BackButton.onClick(()=>{
+        if(readerScreen.classList.contains('active')) goHome();
+      });
+    }
   } catch(e){}
 }
 
-/* === Озвучка === */
-let currentUtterance = null;
-function speak(text, btn){
-  if(!('speechSynthesis' in window)) return;
-  if(currentUtterance){
-    speechSynthesis.cancel();
-    document.querySelectorAll('.speak-btn.speaking').forEach(b=>b.classList.remove('speaking'));
-    if(btn.classList.contains('speaking')){ currentUtterance = null; return; }
+/* =========================================================
+   ОЗВУЧКА (Web Speech API)
+   ========================================================= */
+const synth = window.speechSynthesis;
+let voices = [];
+let currentUtters = []; // очередь
+let currentBtn = null;
+
+function loadVoices(){
+  voices = synth.getVoices();
+}
+loadVoices();
+if(synth.onvoiceschanged !== undefined){
+  synth.onvoiceschanged = loadVoices;
+}
+
+// Выбрать лучший русский голос
+function pickRussianVoice(){
+  if(!voices.length) voices = synth.getVoices();
+  const ru = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
+  if(!ru.length) return null;
+  // Приоритет: Google, Microsoft Irina, Svetlana, Milena, Yuri
+  const preferred = ['google', 'irina', 'svetlana', 'milena', 'yuri', 'microsoft'];
+  for(const p of preferred){
+    const found = ru.find(v => (v.name || '').toLowerCase().includes(p));
+    if(found) return found;
   }
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ru-RU'; u.rate = 0.95;
-  u.onend = ()=>{ btn.classList.remove('speaking'); currentUtterance = null; };
+  return ru[0];
+}
+
+// Разбить текст на фразы
+function splitIntoPhrases(text){
+  // Разбиваем по .!?… с сохранением знака
+  const parts = text.replace(/\s+/g,' ').split(/(?<=[.!?…])\s+/);
+  const result = [];
+  parts.forEach(p=>{
+    const t = p.trim();
+    if(!t) return;
+    // Если фраза слишком длинная — делим по ;:,
+    if(t.length > 200){
+      const sub = t.split(/(?<=[;:,])\s+/);
+      sub.forEach(s=>{ if(s.trim()) result.push(s.trim()); });
+    } else {
+      result.push(t);
+    }
+  });
+  return result;
+}
+
+function stopSpeaking(){
+  if(synth.speaking || synth.pending){
+    synth.cancel();
+  }
+  currentUtters = [];
+  if(currentBtn){
+    currentBtn.classList.remove('speaking');
+    currentBtn = null;
+  }
+}
+
+function speakText(text, btn, mode){
+  if(!('speechSynthesis' in window)) return;
+
+  // Если нажата та же кнопка — стоп
+  if(currentBtn === btn){
+    stopSpeaking();
+    return;
+  }
+
+  stopSpeaking();
+  currentBtn = btn;
   btn.classList.add('speaking');
-  currentUtterance = u;
-  speechSynthesis.speak(u);
+
+  const voice = pickRussianVoice();
+  const phrases = splitIntoPhrases(text);
+
+  if(mode === 'repeat'){
+    // Режим повторения: говорим фразу → пауза по длине → следующая
+    speakRepeatMode(phrases, voice, btn);
+  } else {
+    // Обычный режим: читаем подряд
+    speakNormalMode(phrases, voice, btn);
+  }
+}
+
+function speakNormalMode(phrases, voice, btn){
+  let i = 0;
+  function next(){
+    if(i >= phrases.length){
+      btn.classList.remove('speaking');
+      currentBtn = null;
+      return;
+    }
+    const phrase = phrases[i++];
+    const u = new SpeechSynthesisUtterance(phrase);
+    u.lang = 'ru-RU';
+    u.rate = 0.88;
+    u.pitch = 1.0;
+    u.volume = 1.0;
+    if(voice) u.voice = voice;
+    u.onend = ()=>{
+      // Пауза после фразы
+      setTimeout(next, getNormalPause(phrase));
+    };
+    u.onerror = ()=>{ btn.classList.remove('speaking'); currentBtn = null; };
+    synth.speak(u);
+  }
+  next();
+}
+
+function getNormalPause(phrase){
+  if(/[.!?…]$/.test(phrase)) return 600;
+  if(/[;:]$/.test(phrase)) return 400;
+  if(/,$/.test(phrase)) return 300;
+  return 250;
+}
+
+function speakRepeatMode(phrases, voice, btn){
+  let i = 0;
+  function next(){
+    if(i >= phrases.length){
+      btn.classList.remove('speaking');
+      currentBtn = null;
+      return;
+    }
+    const phrase = phrases[i++];
+    const u = new SpeechSynthesisUtterance(phrase);
+    u.lang = 'ru-RU';
+    u.rate = 0.85;
+    u.pitch = 1.0;
+    u.volume = 1.0;
+    if(voice) u.voice = voice;
+    u.onend = ()=>{
+      // Пауза в зависимости от длины фразы
+      const words = phrase.trim().split(/\s+/).length;
+      let pause = Math.max(2500, Math.min(8000, words * 700));
+      // Минимум 2.5 сек, максимум 8 сек
+      setTimeout(next, pause);
+    };
+    u.onerror = ()=>{ btn.classList.remove('speaking'); currentBtn = null; };
+    synth.speak(u);
+  }
+  next();
 }
 
 /* === Старт === */
