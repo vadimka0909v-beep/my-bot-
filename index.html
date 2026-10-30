@@ -21,7 +21,7 @@ window.onerror = function(msg, src, line){
 /* ---------- ТЕМЫ ---------- */
 :root{
   --img-jesus:url('assets/jesus.jpg');
-  --img-splash:url('assets/splash.jpg');
+  --img-splash:url('assets/splash_bg.jpg');
   --f-serif:'Literata',Georgia,serif;
   --f-head:'Cormorant Garamond',Georgia,serif;
   --f-sans:'Manrope',system-ui,sans-serif;
@@ -48,16 +48,21 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 /* ---------- ЗАСТАВКА ---------- */
 #splash{position:fixed;inset:0;z-index:300;background:#8fb08e;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,visibility .8s}
 #splash.out{opacity:0;visibility:hidden}
-/* сцена = фото в пропорции оригинала (736x1030), cover по экрану; всё позиционируется в % от фото */
-.sp-scene{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh * 736 / 1030));height:max(100vh,calc(100vw * 1030 / 736));transform:translate(-50%,-50%);background:var(--img-splash) center/100% 100% no-repeat;container-type:size;perspective:900px}
-.sp-leaf{position:absolute;left:51%;top:73%;width:29%;height:17.5%;transform-origin:0 50%;opacity:0;border-radius:0 3px 3px 0;background:repeating-linear-gradient(180deg,transparent 0 6px,rgba(90,70,40,.16) 6px 7px),linear-gradient(90deg,#f6f0de,#fdfaf0);box-shadow:2px 0 5px rgba(0,0,0,.15)}
-.sp-leaf.flip{animation:pageTurn .9s cubic-bezier(.45,.05,.35,1) forwards}
-@keyframes pageTurn{0%{opacity:1;transform:rotateY(0)}60%{opacity:1}100%{opacity:0;transform:rotateY(-178deg)}}
-.sp-nick{position:absolute;left:0;right:0;top:17%;text-align:center}
+/* сцена = фото в пропорции оригинала (736x1030), cover по экрану; координаты в % от фото */
+.sp-scene{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh * 736 / 1030));height:max(100vh,calc(100vw * 1030 / 736));transform:translate(-50%,-50%);background:var(--img-splash) center/100% 100% no-repeat;perspective:1000px}
+/* лист = страница правой половины раскрытой книги с фото (та же позиция и размер) */
+.sp-leaf{position:absolute;left:51.63%;top:74.66%;width:19.7%;height:18.45%;transform-origin:0 50%;transform-style:preserve-3d;opacity:0;animation:pageTurn 1.05s cubic-bezier(.45,.05,.35,1) forwards}
+.sp-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(90deg,#ebe2cc,#f8f3e6);clip-path:polygon(0 0,86.9% 27.4%,99.3% 34.2%,17.2% 99.5%,6.2% 88.4%)}
+.sp-face.pg{background:none}
+.sp-face img{width:100%;height:100%;display:block}
+.sp-back{transform:rotateY(180deg)}
+@keyframes pageTurn{0%{opacity:1;transform:rotateY(0)}80%{opacity:1}100%{opacity:0;transform:rotateY(-180deg)}}
+/* ник внизу экрана, почерк с ручкой */
+.sp-nick{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center}
 .sp-write{position:relative;display:inline-block}
-#nickT{display:block;font-family:var(--f-hand);font-weight:700;font-size:12.5cqw;line-height:1.1;letter-spacing:.3cqw;color:#1b2b40;text-shadow:0 0 2px rgba(255,255,255,.7),0 1px 0 rgba(255,255,255,.4);white-space:nowrap;clip-path:inset(-50% 100% -50% -30%)}
-.sp-pen{position:absolute;left:0;top:0;font-size:9cqw;line-height:1;color:#1b2b40;opacity:0;pointer-events:none;transform:translate(-8%,28%) rotate(-28deg);text-shadow:0 0 2px rgba(255,255,255,.7)}
-.sp-hint{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;color:#fff;opacity:.85;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+#nickT{display:block;font-family:var(--f-hand);font-weight:700;font-size:clamp(26px,8vw,36px);line-height:1.1;letter-spacing:1px;color:#fff6e3;text-shadow:0 0 4px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.6);white-space:nowrap;clip-path:inset(-50% 100% -50% -30%)}
+.sp-pen{position:absolute;left:0;top:0;font-family:var(--f-hand);font-size:clamp(24px,7vw,32px);line-height:1;color:#fff6e3;opacity:0;pointer-events:none;transform:translate(-4%,30%) rotate(-28deg);text-shadow:0 0 4px rgba(0,0,0,.5)}
+.sp-hint{position:absolute;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:12px;color:#fff;opacity:.85;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 
 /* ---------- МЕНЮ ---------- */
 #menu{background:#1b1f17 var(--img-jesus) center top/cover no-repeat;overflow:hidden}
@@ -222,12 +227,13 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 <!-- ЗАСТАВКА -->
 <div id="splash" aria-label="Заставка">
   <div class="sp-scene">
-    <div class="sp-leaf flip" style="animation-delay:.4s"></div>
-    <div class="sp-leaf flip" style="animation-delay:1.4s"></div>
-    <div class="sp-leaf flip" style="animation-delay:2.4s"></div>
-    <div class="sp-nick"><div class="sp-write" id="nickW"><span id="nickT">HOLOST.V</span><span class="sp-pen" id="pen">✎</span></div></div>
+    <div class="sp-leaf" style="animation-delay:.5s"><div class="sp-face sp-front pg"><img src="assets/page.png" alt=""></div><div class="sp-face sp-back"></div></div>
+    <div class="sp-leaf" style="animation-delay:1.7s"><div class="sp-face sp-front"></div><div class="sp-face sp-back"></div></div>
+    <div class="sp-leaf" style="animation-delay:2.9s"><div class="sp-face sp-front"></div><div class="sp-face sp-back"></div></div>
   </div>
+  <div class="sp-nick"><div class="sp-write" id="nickW"><span id="nickT">HOLOST.V</span><span class="sp-pen" id="pen">✎</span></div></div>
   <div class="sp-hint">нажмите, чтобы пропустить</div>
+</div>
 </div>
 
 <!-- МЕНЮ -->
@@ -416,7 +422,7 @@ let splashDone = false, dataReady = false, menuShown = false;
 function startSplash(){
   // ручка ведёт по строке слева направо: открываем надпись clip-path'ом и двигаем ручку за краем
   const T = $('nickT'), W = $('nickW'), pen = $('pen');
-  const START = 3200, DUR = 1800;
+  const START = 3900, DUR = 1600;
   setTimeout(function(){
     const t0 = performance.now();
     pen.style.opacity = 1;
@@ -428,7 +434,7 @@ function startSplash(){
       else pen.style.opacity = 0;
     })(t0);
   }, START);
-  setTimeout(hideSplash, 5800);
+  setTimeout(hideSplash, 6000);
   $('splash').addEventListener('click', hideSplash, {once:true});
 }
 function hideSplash(){
