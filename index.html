@@ -46,38 +46,34 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 [hidden]{display:none!important}
 
 /* ---------- ЗАСТАВКА ---------- */
-#splash{position:fixed;inset:0;z-index:300;background:#8fb08e var(--img-splash) center/cover no-repeat;display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,visibility .8s;overflow:hidden}
-#splash::before{content:"";position:absolute;inset:0;background:rgba(10,20,10,.18)}
+#splash{position:fixed;inset:0;z-index:300;background:#8fb08e;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,visibility .8s}
 #splash.out{opacity:0;visibility:hidden}
-.sp-book{position:absolute;left:50%;top:40%;width:min(86vw,360px);height:min(40vh,300px);transform:translate(-50%,-50%);perspective:1400px}
-.sp-base{position:absolute;inset:0;border-radius:4px;background:linear-gradient(90deg,#e9dfc6 0%,#f7f1e1 49%,#d9cdb0 50%,#f7f1e1 51%,#ece3cc 100%);box-shadow:0 14px 30px rgba(0,0,0,.35)}
-.sp-base::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(80,60,30,.35)}
-.sp-leaf{position:absolute;top:0;bottom:0;left:50%;width:50%;background:linear-gradient(90deg,#f7f1e1,#ece3cc);transform-origin:left center;transform:rotateY(0);opacity:0;border-radius:0 4px 4px 0;box-shadow:2px 0 6px rgba(0,0,0,.18)}
-.sp-leaf.flip{animation:pageTurn 1.7s cubic-bezier(.45,.05,.35,1) forwards}
-@keyframes pageTurn{0%{opacity:1;transform:rotateY(0)}100%{opacity:1;transform:rotateY(-178deg)}}
-.sp-nick{position:absolute;left:50%;top:76%;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--f-hand);font-weight:700;font-size:clamp(34px,11vw,52px);letter-spacing:2px;color:#1d2a18;background:rgba(250,246,234,.82);padding:8px 22px 6px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.sp-nick span{display:inline-block;opacity:0;transform:translateY(8px) rotate(-6deg);filter:blur(3px);animation:ink .45s ease forwards}
-@keyframes ink{to{opacity:1;transform:none;filter:none}}
-.sp-pen{display:inline-block;margin-left:2px;font-size:34px;vertical-align:middle;opacity:0;animation:penShow .3s ease forwards,penWrite .3s ease-in-out infinite alternate}
-@keyframes penShow{to{opacity:1}}
-@keyframes penWrite{from{transform:translate(-3px,0) rotate(-12deg)}to{transform:translate(4px,-4px) rotate(-20deg)}}
-.sp-hint{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;color:#fff;opacity:.8;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+/* сцена = фото в пропорции оригинала (736x1030), cover по экрану; всё позиционируется в % от фото */
+.sp-scene{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh * 736 / 1030));height:max(100vh,calc(100vw * 1030 / 736));transform:translate(-50%,-50%);background:var(--img-splash) center/100% 100% no-repeat;container-type:size;perspective:900px}
+.sp-leaf{position:absolute;left:51%;top:73%;width:29%;height:17.5%;transform-origin:0 50%;opacity:0;border-radius:0 3px 3px 0;background:repeating-linear-gradient(180deg,transparent 0 6px,rgba(90,70,40,.16) 6px 7px),linear-gradient(90deg,#f6f0de,#fdfaf0);box-shadow:2px 0 5px rgba(0,0,0,.15)}
+.sp-leaf.flip{animation:pageTurn .9s cubic-bezier(.45,.05,.35,1) forwards}
+@keyframes pageTurn{0%{opacity:1;transform:rotateY(0)}60%{opacity:1}100%{opacity:0;transform:rotateY(-178deg)}}
+.sp-nick{position:absolute;left:0;right:0;top:17%;text-align:center}
+.sp-write{position:relative;display:inline-block}
+#nickT{display:block;font-family:var(--f-hand);font-weight:700;font-size:12.5cqw;line-height:1.1;letter-spacing:.3cqw;color:#1b2b40;text-shadow:0 0 2px rgba(255,255,255,.7),0 1px 0 rgba(255,255,255,.4);white-space:nowrap;clip-path:inset(-50% 100% -50% -30%)}
+.sp-pen{position:absolute;left:0;top:0;font-size:9cqw;line-height:1;color:#1b2b40;opacity:0;pointer-events:none;transform:translate(-8%,28%) rotate(-28deg);text-shadow:0 0 2px rgba(255,255,255,.7)}
+.sp-hint{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;color:#fff;opacity:.85;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 
 /* ---------- МЕНЮ ---------- */
 #menu{background:#1b1f17 var(--img-jesus) center top/cover no-repeat;overflow:hidden}
-#menu::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,22,16,.55) 0%,rgba(18,22,16,.18) 35%,rgba(18,22,16,.2) 55%,rgba(18,22,16,.78) 100%);pointer-events:none}
-.m-top{position:relative;padding:calc(18px + env(safe-area-inset-top)) 22px 14px;text-align:center;color:#fff;flex-shrink:0}
-.m-eyebrow{font-family:var(--f-sans);font-size:11px;letter-spacing:2.2px;text-transform:uppercase;opacity:.85}
-.m-title{font-family:var(--f-head);font-weight:700;font-size:34px;line-height:1.05;margin:8px 0 6px;text-shadow:0 2px 14px rgba(0,0,0,.35)}
-.m-sub{font-family:var(--f-sans);font-size:13px;opacity:.8;margin:0}
-.m-list{position:relative;flex:1;min-height:0;overflow-y:auto;padding:14px 16px calc(96px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
-.bcard{position:relative;height:124px;border-radius:18px;padding:14px 14px 12px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.38);backdrop-filter:blur(14px) saturate(130%);-webkit-backdrop-filter:blur(14px) saturate(130%);box-shadow:0 8px 24px rgba(0,0,0,.22);opacity:0;transform:translateY(12px);animation:cardIn .5s ease forwards;transition:transform .15s,background .2s}
-.bcard:active{transform:scale(.96);background:rgba(255,255,255,.26)}
+#menu::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,22,16,.5) 0%,rgba(18,22,16,0) 30%,rgba(18,22,16,0) 60%,rgba(18,22,16,.65) 100%);pointer-events:none}
+.m-top{position:relative;padding:calc(14px + env(safe-area-inset-top)) 20px 8px;text-align:center;color:#fff;flex-shrink:0}
+.m-eyebrow{font-family:var(--f-sans);font-size:10px;letter-spacing:2px;text-transform:uppercase;opacity:.85}
+.m-title{font-family:var(--f-head);font-weight:700;font-size:26px;line-height:1.1;margin:6px 0 4px;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.m-sub{font-family:var(--f-sans);font-size:12px;opacity:.8;margin:0}
+.m-list{position:relative;flex:0 1 auto;min-height:0;max-height:55%;overflow-y:auto;margin-top:auto;padding:8px 14px calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.bcard{position:relative;width:100%;display:flex;flex-direction:row;align-items:center;gap:10px;padding:8px 12px 8px 10px;border-radius:14px;text-align:left;color:#fff;background:rgba(12,16,10,.3);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px) saturate(120%);-webkit-backdrop-filter:blur(6px) saturate(120%);box-shadow:0 3px 10px rgba(0,0,0,.15);opacity:0;transform:translateY(8px);animation:cardIn .4s ease forwards;transition:transform .15s,background .2s}
+.bcard:active{transform:scale(.98);background:rgba(12,16,10,.45)}
 @keyframes cardIn{to{opacity:1;transform:none}}
-.bcard .bnum{font-family:var(--f-head);font-weight:700;font-size:30px;line-height:1;color:#f3d89a;text-shadow:0 1px 6px rgba(0,0,0,.35)}
-.bcard .bnum small{font-family:var(--f-sans);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.8);margin-left:4px;vertical-align:middle}
-.bcard .btitle{font-family:var(--f-serif);font-size:14px;line-height:1.3;font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px rgba(0,0,0,.35)}
-.bcard .bmeta{font-family:var(--f-sans);font-size:11px;color:rgba(255,255,255,.75);letter-spacing:.3px}
+.bcard .bnum{flex:0 0 auto;min-width:38px;display:flex;flex-direction:column;align-items:center;font-family:var(--f-head);font-weight:700;font-size:20px;line-height:1;color:#f3d89a;text-shadow:0 1px 5px rgba(0,0,0,.4)}
+.bcard .bnum small{display:block;margin-top:3px;font-family:var(--f-sans);font-size:8px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.8)}
+.bcard .btitle{flex:1;min-width:0;font-family:var(--f-serif);font-size:13.5px;line-height:1.25;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.bcard .bmeta{flex:0 0 auto;font-family:var(--f-sans);font-size:10px;color:rgba(255,255,255,.8);white-space:nowrap;align-self:flex-end}
 
 /* ---------- ЧИТАЛКА ---------- */
 #reader{background:var(--bg)}
@@ -225,8 +221,12 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 
 <!-- ЗАСТАВКА -->
 <div id="splash" aria-label="Заставка">
-  <div class="sp-book"><div class="sp-base"></div><div class="sp-leaf flip" style="animation-delay:.9s"></div><div class="sp-leaf flip" style="animation-delay:3s"></div><div class="sp-leaf flip" style="animation-delay:5.1s"></div></div>
-  <div class="sp-nick" id="nick"></div>
+  <div class="sp-scene">
+    <div class="sp-leaf flip" style="animation-delay:.4s"></div>
+    <div class="sp-leaf flip" style="animation-delay:1.4s"></div>
+    <div class="sp-leaf flip" style="animation-delay:2.4s"></div>
+    <div class="sp-nick"><div class="sp-write" id="nickW"><span id="nickT">HOLOST.V</span><span class="sp-pen" id="pen">✎</span></div></div>
+  </div>
   <div class="sp-hint">нажмите, чтобы пропустить</div>
 </div>
 
@@ -414,18 +414,21 @@ function icon(t){ return '<span class="block-icon">' + (ICONS[t] || '') + '</spa
 /* ===== ЗАСТАВКА ===== */
 let splashDone = false, dataReady = false, menuShown = false;
 function startSplash(){
-  const text = 'HOLOST.V', el = $('nick');
-  [...text].forEach(function(ch, i){
-    const s = document.createElement('span');
-    s.textContent = ch;
-    s.style.animationDelay = (6.0 + i * 0.16) + 's';
-    el.appendChild(s);
-  });
-  const pen = document.createElement('span');
-  pen.className = 'sp-pen'; pen.textContent = '✎';
-  pen.style.animationDelay = '6.0s, 7.4s';
-  el.appendChild(pen);
-  setTimeout(hideSplash, 8300);
+  // ручка ведёт по строке слева направо: открываем надпись clip-path'ом и двигаем ручку за краем
+  const T = $('nickT'), W = $('nickW'), pen = $('pen');
+  const START = 3200, DUR = 1800;
+  setTimeout(function(){
+    const t0 = performance.now();
+    pen.style.opacity = 1;
+    (function frame(now){
+      const p = Math.min(1, (now - t0) / DUR);
+      T.style.clipPath = p < 1 ? 'inset(-50% ' + ((1 - p) * 100).toFixed(2) + '% -50% -30%)' : 'none';
+      pen.style.left = (p * W.offsetWidth).toFixed(1) + 'px';
+      if(p < 1) requestAnimationFrame(frame);
+      else pen.style.opacity = 0;
+    })(t0);
+  }, START);
+  setTimeout(hideSplash, 5800);
   $('splash').addEventListener('click', hideSplash, {once:true});
 }
 function hideSplash(){
