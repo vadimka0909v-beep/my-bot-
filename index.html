@@ -8,7 +8,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Manrope:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Manrope:wght@400;500;600;700&family=Caveat:wght@500;700&family=Pinyon+Script&display=swap" rel="stylesheet">
 <script>
 window.onerror = function(msg, src, line){
   var d = document.createElement('div');
@@ -21,7 +21,7 @@ window.onerror = function(msg, src, line){
 /* ---------- ТЕМЫ ---------- */
 :root{
   --img-jesus:url('assets/jesus.jpg');
-  --img-splash:url('assets/splash_bg.jpg');
+  --img-splash:url('assets/splash.jpg');
   --f-serif:'Literata',Georgia,serif;
   --f-head:'Cormorant Garamond',Georgia,serif;
   --f-sans:'Manrope',system-ui,sans-serif;
@@ -48,21 +48,12 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 /* ---------- ЗАСТАВКА ---------- */
 #splash{position:fixed;inset:0;z-index:300;background:#8fb08e;overflow:hidden;display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,visibility .8s}
 #splash.out{opacity:0;visibility:hidden}
-/* сцена = фото в пропорции оригинала (736x1030), cover по экрану; координаты в % от фото */
-.sp-scene{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh * 736 / 1030));height:max(100vh,calc(100vw * 1030 / 736));transform:translate(-50%,-50%);background:var(--img-splash) center/100% 100% no-repeat;perspective:1000px}
-/* лист = страница правой половины раскрытой книги с фото (та же позиция и размер) */
-.sp-leaf{position:absolute;left:51.63%;top:74.66%;width:19.7%;height:18.45%;transform-origin:0 50%;transform-style:preserve-3d;opacity:0;animation:pageTurn 1.05s cubic-bezier(.45,.05,.35,1) forwards}
-.sp-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(90deg,#ebe2cc,#f8f3e6);clip-path:polygon(0 0,86.9% 27.4%,99.3% 34.2%,17.2% 99.5%,6.2% 88.4%)}
-.sp-face.pg{background:none}
-.sp-face img{width:100%;height:100%;display:block}
-.sp-back{transform:rotateY(180deg)}
-@keyframes pageTurn{0%{opacity:1;transform:rotateY(0)}80%{opacity:1}100%{opacity:0;transform:rotateY(-180deg)}}
-/* ник внизу экрана, почерк с ручкой */
-.sp-nick{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center}
+/* заставка: фото с человеком на книгах, ник пером внизу */
+.sp-scene{position:absolute;inset:0;background:#fff var(--img-splash) center 40%/cover no-repeat}
+.sp-nick{position:absolute;left:0;right:0;top:84%;text-align:center;transform:translateX(-4%)}
 .sp-write{position:relative;display:inline-block}
-#nickT{display:block;font-family:var(--f-hand);font-weight:700;font-size:clamp(26px,8vw,36px);line-height:1.1;letter-spacing:1px;color:#fff6e3;text-shadow:0 0 4px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.6);white-space:nowrap;clip-path:inset(-50% 100% -50% -30%)}
-.sp-pen{position:absolute;left:0;top:0;font-family:var(--f-hand);font-size:clamp(24px,7vw,32px);line-height:1;color:#fff6e3;opacity:0;pointer-events:none;transform:translate(-4%,30%) rotate(-28deg);text-shadow:0 0 4px rgba(0,0,0,.5)}
-.sp-hint{position:absolute;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:12px;color:#fff;opacity:.85;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+#nickT{display:block;font-family:'Pinyon Script',cursive;font-size:clamp(34px,10vw,46px);line-height:1.1;color:#3d3d3d;white-space:nowrap;clip-path:inset(-30% 100% -30% -10%);text-shadow:0 0 1px rgba(0,0,0,.25)}
+.sp-hint{position:absolute;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:12px;color:#555;opacity:.85;letter-spacing:.5px}
 
 /* ---------- МЕНЮ ---------- */
 #menu{background:#1b1f17 var(--img-jesus) center top/cover no-repeat;overflow:hidden}
@@ -226,12 +217,8 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 
 <!-- ЗАСТАВКА -->
 <div id="splash" aria-label="Заставка">
-  <div class="sp-scene">
-    <div class="sp-leaf" style="animation-delay:.5s"><div class="sp-face sp-front pg"><img src="assets/page.png" alt=""></div><div class="sp-face sp-back"></div></div>
-    <div class="sp-leaf" style="animation-delay:1.7s"><div class="sp-face sp-front"></div><div class="sp-face sp-back"></div></div>
-    <div class="sp-leaf" style="animation-delay:2.9s"><div class="sp-face sp-front"></div><div class="sp-face sp-back"></div></div>
-  </div>
-  <div class="sp-nick"><div class="sp-write" id="nickW"><span id="nickT">HOLOST.V</span><span class="sp-pen" id="pen">✎</span></div></div>
+  <div class="sp-scene"></div>
+  <div class="sp-nick"><div class="sp-write"><span id="nickT">Holost.V</span></div></div>
   <div class="sp-hint">нажмите, чтобы пропустить</div>
 </div>
 </div>
@@ -421,17 +408,14 @@ function icon(t){ return '<span class="block-icon">' + (ICONS[t] || '') + '</spa
 let splashDone = false, dataReady = false, menuShown = false;
 function startSplash(){
   // ручка ведёт по строке слева направо: открываем надпись clip-path'ом и двигаем ручку за краем
-  const T = $('nickT'), W = $('nickW'), pen = $('pen');
+  const T = $('nickT');
   const START = 3900, DUR = 1600;
   setTimeout(function(){
     const t0 = performance.now();
-    pen.style.opacity = 1;
     (function frame(now){
       const p = Math.min(1, (now - t0) / DUR);
-      T.style.clipPath = p < 1 ? 'inset(-50% ' + ((1 - p) * 100).toFixed(2) + '% -50% -30%)' : 'none';
-      pen.style.left = (p * W.offsetWidth).toFixed(1) + 'px';
+      T.style.clipPath = p < 1 ? 'inset(-30% ' + ((1 - p) * 100).toFixed(2) + '% -30% -10%)' : 'none';
       if(p < 1) requestAnimationFrame(frame);
-      else pen.style.opacity = 0;
     })(t0);
   }, START);
   setTimeout(hideSplash, 6000);
