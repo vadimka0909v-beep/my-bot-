@@ -1239,6 +1239,9 @@ async def start_web_server():
     data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
     if os.path.isdir(data_dir):
         app.router.add_static("/data", data_dir)
+    assets_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+    if os.path.isdir(assets_dir):
+        app.router.add_static("/assets", assets_dir)
     
 
     runner = web.AppRunner(app)
