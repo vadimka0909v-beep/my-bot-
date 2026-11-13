@@ -1,1 +1,1 @@
-window.BESEDY_LIST = ['b10', 'b11', 'b12', 'b13', 'b14', 'b15', 'b16'];
+window.BESEDY_LIST = ['b10', 'b11', 'b12', 'b13', 'b14', 'b15', 'b16', 'b17', 'b18'];
